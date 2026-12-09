@@ -103,7 +103,8 @@
           "title": "자료구조·알고리즘 정리판",
           "description": "자료구조와 알고리즘을 공부하고, 각 개념에 해당하는 코딩 테스트 문제와 풀이 기록을 같은 항목에서 관리합니다.",
           "artifacts": [
-            {"id": "ALG-CURRICULUM-01", "title": "자료구조·알고리즘 정리판", "description": "56개 학습 항목과 항목별 이론·문제·풀이 기록", "href": "topics/algorithm-problem-solving/curriculum/tracker/index.html"}
+            {"id": "ALG-CURRICULUM-01", "title": "자료구조·알고리즘 정리판", "description": "56개 학습 항목과 항목별 이론·문제·풀이 기록", "href": "topics/algorithm-problem-solving/curriculum/tracker/index.html"},
+            {"id": "ALG-PYTHON-01", "title": "풀이에서 만나는 Python 함수와 메서드", "description": "입력 한 줄에서 좌표 출력까지, 함수별 설명과 응용 예제", "href": "topics/algorithm-problem-solving/python/functions/index.html"}
           ]
         }
       ]
