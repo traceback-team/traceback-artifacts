@@ -3,446 +3,357 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="artifact-format" content="standalone" />
     <title>정현규 | Backend Engineer</title>
     <meta name="description" content="정현규 백엔드 엔지니어 이력서" />
+    <meta name="artifact-format" content="standalone" />
+    <script src="../navigation.js?v=2" defer></script>
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a3852'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='31' fill='white' font-family='sans-serif'%3EJ%3C/text%3E%3C/svg%3E"
     />
     <style>
-      :root {
-        --navy: #18364f;
-        --blue: #2b79ad;
-        --ink: #17232d;
-        --muted: #607180;
-        --line: #d8e1e8;
-        --soft: #eef5f9;
-      }
-      * {
-        box-sizing: border-box;
-      }
+      :root { --ink: #1b1b1b; --muted: #565656; --line: #d1d1d1; }
+      * { box-sizing: border-box; }
       body {
         margin: 0;
-        background: #e9eef2;
+        background: #f4f6f8;
         color: var(--ink);
-        font-family:
-          "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui,
-          sans-serif;
-        font-size: 14px;
-        line-height: 1.55;
+        font: 15px/1.58 "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
         word-break: keep-all;
       }
-      .toolbar {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        display: flex;
-        justify-content: center;
-        gap: 8px;
-        padding: 12px;
-        background: rgba(24, 54, 79, 0.94);
-        backdrop-filter: blur(8px);
-      }
-      .toolbar-action {
-        display: inline-flex;
-        align-items: center;
-        border: 1px solid rgba(255, 255, 255, 0.34);
-        border-radius: 9px;
-        padding: 9px 17px;
-        background: transparent;
-        color: white;
-        font: 700 14px inherit;
-        text-decoration: none;
-        cursor: pointer;
-        transition:
-          background 0.18s,
-          transform 0.18s;
-      }
-      .toolbar-action.primary {
-        border-color: white;
-        background: white;
-        color: var(--navy);
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-      }
-      .toolbar-action:hover {
-        background: rgba(255, 255, 255, 0.12);
-        transform: translateY(-1px);
-      }
-      .toolbar-action.primary:hover {
-        background: #f5fbff;
-      }
       .page {
-        width: 210mm;
+        width: min(210mm, calc(100% - 32px));
         min-height: 297mm;
-        margin: 24px auto;
-        padding: 14mm 15mm;
+        margin: 0 auto;
+        padding: 10mm 12mm;
         background: white;
-        box-shadow: 0 18px 60px rgba(24, 54, 79, 0.16);
+        border: 1px solid var(--line);
+        box-shadow: 0 5px 22px rgba(24, 54, 79, .09);
       }
-      header {
+      .resume-pages { display: grid; gap: 18px; margin: 18px 0 32px; }
+      .page header {
         display: grid;
-        grid-template-columns: 1fr 31mm;
-        gap: 10mm;
-        align-items: center;
-        padding: 8mm 9mm;
-        border-radius: 16px;
-        background: var(--soft);
+        grid-template-columns: 1fr;
+        grid-template-areas: "identity" "intro";
+        align-items: start;
+        gap: 14px 26px;
+        padding: 20px;
+        border-radius: 8px;
+        background: #eef4f8;
       }
-      h1 {
-        margin: 0;
-        color: var(--navy);
-        font-size: 30px;
-        line-height: 1.1;
-        letter-spacing: -0.04em;
-        font-weight: 750;
-      }
-      .role {
-        margin: 5px 0 13px;
-        color: var(--blue);
-        font-size: 14px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-      }
-      .contact {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 3px 12px;
-        color: var(--muted);
-        font-size: 12px;
-      }
-      .contact a {
-        color: inherit;
-        text-decoration: none;
-      }
-      .photo {
-        width: 31mm;
-        height: 41mm;
-        object-fit: cover;
-        object-position: center top;
-        border-radius: 9px;
-        display: block;
-      }
-      section {
-        margin-top: 13px;
-      }
-      .section-title {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 8px;
-      }
+      .profile-identity { grid-area: identity; }
+      .profile-intro { grid-area: intro; margin: 0; }
+      h1 { margin: 0; font-size: 30px; line-height: 1.1; letter-spacing: -.04em; }
+      .role { margin: 5px 0 13px; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
+      .contact { display: flex; flex-wrap: wrap; gap: 3px 12px; color: var(--muted); font-size: 12px; }
+      .contact a, .artifact-link a { color: inherit; }
+      section { margin-top: 23px; }
+      .section-title { margin-bottom: 10px; }
       .section-title h2 {
+        display: inline-block;
         margin: 0;
-        min-width: 110px;
-        padding: 4px 12px;
+        padding: 3px 10px;
         border-radius: 7px;
-        color: white;
-        background: var(--navy);
-        font-size: 13px;
+        background: #18364f;
+        color: #fff;
+        font-size: 14px;
         line-height: 1.25;
-        letter-spacing: 0.04em;
+        letter-spacing: .06em;
       }
-      .section-title::after {
-        content: "";
-        height: 1px;
-        flex: 1;
-        background: var(--line);
-      }
-      .summary {
-        margin: 0 4px;
-        color: var(--ink);
-        font-size: 13px;
-      }
-      .job-head,
-      .edu {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        gap: 12px;
-        align-items: baseline;
-      }
-      .job-head strong,
-      .project-head strong,
-      .edu strong {
-        color: var(--navy);
-        font-size: 15px;
-      }
-      .meta,
-      .date {
-        color: var(--muted);
-        font-size: 12px;
-      }
-      .context {
-        margin: 1px 3px 7px;
-        color: var(--muted);
-        font-size: 12px;
-      }
-      ul {
-        margin: 0;
-        padding-left: 20px;
-      }
-      li {
-        margin: 5px 0;
-        padding-left: 2px;
-      }
-      li::marker {
-        color: var(--blue);
-      }
-      .item-date {
-        margin-left: 7px;
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 500;
-        white-space: nowrap;
-      }
-      .experience-category {
-        list-style: none;
-        margin: 11px 0 5px -20px;
-        padding: 4px 9px;
-        border-left: 3px solid var(--blue);
-        background: var(--soft);
-        color: var(--navy);
-        font-size: 12px;
-        font-weight: 750;
-        letter-spacing: 0.02em;
-      }
-      .project-head {
-        display: flex;
-        gap: 12px;
-        align-items: baseline;
-      }
-      .activity-head {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        align-items: baseline;
-        margin: 0 3px 3px;
-      }
-      .activity-head strong {
-        color: var(--navy);
-        font-size: 15px;
-      }
-      .activity-copy {
-        margin: 0 3px;
-        color: #4e6171;
-        font-size: 13px;
-      }
-      .activity-list {
-        margin: 0 4px;
-        padding-left: 18px;
-      }
-      .activity-list li {
-        display: grid;
-        grid-template-columns: 104px 1fr;
-        gap: 10px;
-        margin: 3px 0;
-      }
-      .activity-list .activity-date {
-        color: var(--muted);
-        font-size: 12px;
-        white-space: nowrap;
-      }
-      .activity-list strong {
-        color: var(--navy);
-      }
-      .stack {
-        margin: 1px 3px 7px;
-        color: var(--blue);
-        font-size: 12px;
-      }
-      .artifact-link {
-        margin: 0 3px 7px;
-        color: var(--muted);
-        font-size: 12px;
-      }
-      .artifact-link strong {
-        color: var(--navy);
-      }
-      .artifact-link a {
-        color: var(--blue);
-        text-decoration: none;
-      }
-      .artifact-link a:hover {
-        text-decoration: underline;
-      }
-      .skills {
-        display: grid;
-        grid-template-columns: 90px 1fr;
-        gap: 5px 12px;
-        margin: 0 4px;
-      }
-      .skills dt {
-        color: var(--blue);
-        font-weight: 700;
-      }
-      .skills dd {
-        margin: 0;
-      }
+      .summary { margin: 0; font-size: .94em; }
+      .job-head, .edu, .project-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+      .date { margin-left: auto; }
+      .meta, .date, .context, .stack, .artifact-link, .activity-date { color: var(--muted); font-size: .84em; }
+      .context, .stack, .artifact-link { margin: 2px 0 0; }
+      .artifact-link a { overflow-wrap: anywhere; text-underline-offset: 2px; }
+      .activity-list { margin: 0; padding: 0; list-style: none; }
+      .activity-list li { display: grid; grid-template-columns: 8.3em 1fr; gap: 8px; margin: 3px 0; }
+      .skills { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 3px 12px; margin: 0; }
+      .skills dt { font-weight: 700; }
+      .skills dd { margin: 0; }
       @media (max-width: 850px) {
-        .page {
-          width: 100%;
-          min-height: 0;
-          margin: 0;
-          padding: 24px 20px;
-          box-shadow: none;
-        }
-        header {
-          grid-template-columns: 1fr 92px;
-          padding: 22px;
-        }
-        .photo {
-          width: 92px;
-          height: 122px;
-        }
-        .job-head,
-        .edu {
-          grid-template-columns: 1fr auto;
-          gap: 2px 10px;
-        }
-        .job-head .meta,
-        .edu span {
-          grid-column: 1 / -1;
-        }
+        .resume-pages { gap: 12px; margin: 12px 0 0; }
+        .page { width: 100%; min-height: 0; padding: 24px 20px; border: 0; box-shadow: none; }
+        .page header { gap: 16px; }
+      }
+      @media (max-width: 520px) {
+        .page header { grid-template-areas: "identity" "intro"; padding: 14px; }
+        .date { flex-basis: 100%; margin-left: 0; }
+        .skills { grid-template-columns: 6.4em minmax(0, 1fr); }
       }
       @media print {
         @page {
           size: A4;
-          margin: 0;
+          margin: 10mm 12mm;
+          @top-left { content: ""; }
+          @top-center { content: ""; }
+          @top-right { content: ""; }
+          @bottom-left { content: ""; }
+          @bottom-center { content: ""; }
+          @bottom-right { content: ""; }
         }
-        body {
-          background: white;
-          font-size: 9.7pt;
-          line-height: 1.44;
-          -webkit-print-color-adjust: exact;
+        body { background: white; font-size: 10.2pt; line-height: 1.47; }
+        .resume-pages { display: block; margin: 0; }
+        .page { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; break-after: page; }
+        .page:last-child { break-after: auto; }
+        .page header {
+          grid-template-areas: "identity" "intro";
+          gap: 5px 16px;
+          padding: 8px 12px;
           print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
         }
-        .toolbar {
-          display: none;
-        }
-        .page {
-          width: 210mm;
-          min-height: 297mm;
-          margin: 0;
-          padding: 9mm 12mm;
-          box-shadow: none;
-        }
-        header {
-          grid-template-columns: 1fr 22mm;
-          gap: 7mm;
-          padding: 3mm 6mm;
-          border-radius: 9px;
-        }
-        .photo {
-          width: 22mm;
-          height: 29mm;
-          border-radius: 6px;
-        }
-        h1 {
-          font-size: 22pt;
-        }
-        .role {
-          margin: 2px 0 6px;
-          font-size: 10pt;
-        }
-        .contact,
-        .meta,
-        .date,
-        .context,
-        .stack,
-        .artifact-link {
-          font-size: 8.5pt;
-        }
-        section {
-          margin-top: 6px;
-        }
-        li,
-        .edu,
-        .job-head,
-        .section-title {
-          break-inside: avoid;
-        }
-        .section-title {
-          break-after: avoid;
-        }
-        .section-title {
-          margin-bottom: 4px;
-        }
+        .page header > .profile-intro { margin: 0; }
+        h1 { font-size: 22pt; }
+        .role { margin: 2px 0 6px; font-size: 10pt; }
+        section { margin-top: 12px; }
+        .page > section { margin-top: 16px; }
+        .page > .experience-continuation { margin-top: 0; }
+        .section-title { margin-bottom: 5px; }
         .section-title h2 {
-          min-width: 84px;
-          padding: 2px 9px;
-          font-size: 8.5pt;
-        }
-        .summary {
-          font-size: 9.2pt;
-        }
-        .job-head strong,
-        .project-head strong,
-        .activity-head strong,
-        .edu strong {
-          font-size: 10.6pt;
-        }
-        .activity-head,
-        .activity-copy {
-          break-inside: avoid;
-        }
-        .activity-copy {
-          font-size: 9.2pt;
-        }
-        .context,
-        .stack,
-        .artifact-link {
-          margin-bottom: 4px;
-        }
-        li {
-          margin: 2.5px 0;
-        }
-        .experience-category {
-          margin: 6px 0 3px -20px;
-          padding: 2px 7px;
-          font-size: 8.5pt;
-          break-after: avoid;
-        }
-        .skills {
-          gap: 1px 10px;
-        }
-        .experience-category.page-start {
-          break-before: page;
+          padding: 2px 8px;
+          font-size: 10pt;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
         }
       }
     </style>
+    <style>
+      .resume-domain {
+        display: grid;
+        grid-template-columns: 104px minmax(0, 1fr);
+        gap: 16px;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+      .resume-domain > h3 { margin: 0; color: #18364f; }
+      .resume-case + .resume-case { margin-top: 16px; }
+      .project-section .resume-case { margin-top: 8px; }
+      .benchmark-note {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: .8em;
+      }
+      .resume-revised .case-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 3px 12px;
+        margin-bottom: 4px;
+      }
+      .resume-revised h3, .resume-revised h4 { margin: 0; font-size: 1em; line-height: 1.4; }
+      .resume-revised .case-period { color: var(--muted); font-size: .8em; }
+      .resume-revised .case-details {
+        margin: 0;
+        padding-left: 1.15em;
+        font-size: .92em;
+      }
+      .resume-revised .case-details li {
+        margin: 3px 0;
+        overflow-wrap: anywhere;
+      }
+      .resume-revised .case-details li::marker { color: var(--muted); }
+      @media (max-width: 640px) {
+        .resume-domain { grid-template-columns: 1fr; gap: 9px; }
+        .resume-revised .case-heading { display: block; }
+        .resume-revised .contact { overflow-wrap: anywhere; }
+      }
+      @media print {
+        .resume-domain {
+          display: block;
+          margin-top: 9px;
+          padding-top: 6px;
+        }
+        .resume-domain::after { display: block; clear: both; content: ""; }
+        .resume-domain > h3 {
+          float: left;
+          width: 70px;
+          padding-right: 10px;
+        }
+        .resume-domain > .domain-cases { margin-left: 80px; }
+        .resume-domain.admin-domain {
+          break-before: auto;
+          margin-top: 0;
+          padding-top: 0;
+        }
+        .resume-domain.admin-domain { border-top: 0; }
+        .admin-domain > h3 { position: relative; padding-top: 4px; }
+        .admin-domain > .domain-cases { padding-top: 4px; }
+        .admin-domain > h3::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 186mm;
+          border-top: 1px solid var(--line);
+        }
+        .resume-domain > h3 { break-after: avoid; }
+        .resume-case + .resume-case { margin-top: 7px; }
+        .resume-revised .case-details li { margin: 1px 0; }
+        .resume-revised .resume-case { break-inside: avoid; }
+        .resume-revised .section-title, .resume-revised .job-head,
+        .resume-revised .project-head, .resume-revised .stack,
+        .resume-revised .context { break-after: avoid; }
+      }
+    </style>
   </head>
-  <body>
-    <div class="toolbar">
-      <button
-        class="toolbar-action primary"
-        type="button"
-        onclick="window.print()"
-      >
-        PDF로 저장
-      </button>
-    </div>
-    <main class="page">
+  <body class="resume-revised">
+    <main class="resume-pages">
+      <div class="page page-one">
       <header>
-        <div>
+        <div class="profile-identity">
           <h1>정현규</h1>
           <div class="role">BACKEND ENGINEER</div>
           <div class="contact">
             <a href="https://github.com/oscar2272">github.com/oscar2272</a>
           </div>
         </div>
+        <p class="summary profile-intro">
+          이커머스 환경에서 결제·바우처·권한 시스템을 개발하고 운영한 백엔드 엔지니어입니다.
+          외부 연동 실패와 동시 요청 같은 운영 조건을 고려해 데이터 정합성과 복구 가능성을 확보하고,
+          비즈니스 규칙을 데이터 모델과 API로 구현해 왔습니다.
+        </p>
       </header>
 
       <section>
-        <div class="section-title"><h2>SUMMARY</h2></div>
-        <p class="summary">
-          이커머스에서 결제 안정성, 구매 전환, 운영 효율을 개선해 온 백엔드
-          엔지니어입니다. 국내·해외 PG 모듈을 신규 구축하고, 웹훅 누락에도 PG
-          상태를 다시 조회해 주문을 복구하는 구조를 설계했으며, 사용자 발급형
-          바우처와 역할·데이터 범위 기반의 관리자 권한 체계를 개발했습니다. 기능
-          출시 후에는 Airbridge·Amplitude·GA4의 사용자 행동 지표와
-          Logfire·Grafana의 운영 로그를 함께 분석해 문제를 찾고, API·데이터
-          수집·운영 구조를 개선한 뒤 결과를 다시 검증합니다.
+        <div class="section-title"><h2>EXPERIENCE</h2></div>
+        <div class="job-head">
+          <strong>VELYMONKEYS</strong><span class="meta">백엔드 엔지니어 · 서비스개발팀</span><span class="date">2026.01 – 2026.10.31</span>
+        </div>
+        <p class="context">인도 뷰티 이커머스 플랫폼 · 결제·구독, 바우처, 운영자 권한</p>
+        <section class="resume-domain">
+          <h3>결제</h3>
+          <div class="domain-cases">
+            <article class="resume-case">
+              <div class="case-heading">
+                <h4>인도 PG 결제 모듈 신규 개발 및 결제 정합성 자동 복구</h4>
+                <span class="case-period">2026.03 – 2026.04</span>
+              </div>
+              <ul class="case-details">
+                <li>결제 완료 신호가 서버에 도착하지 않으면 고객이 결제해도 내부 주문이 미결제로 남던 문제 개선.</li>
+                <li>결제 시작 시 서버가 인도 PG사 <strong>Razorpay</strong>에 결제용 주문을 생성하고, 그 번호를 내부 주문과 연결하도록 변경.</li>
+                <li><strong>Celery</strong>로 해당 번호의 결제 상태를 재조회. 승인 건은 금액 확인 후 매입하고, 이미 매입된 건은 주문에 반영.</li>
+                <li>운영 결제 <strong>420건 자동 복구</strong> · 적용 후 결제·주문 불일치 <strong>0건</strong>. CS 접수 후 결제 내역을 수동으로 대조하던 작업 제거.</li>
+              </ul>
+            </article>
+            <article class="resume-case">
+              <div class="case-heading">
+                <h4>PG 장애 대응</h4>
+                <span class="case-period">2026.09.10 – 2026.09.11</span>
+              </div>
+              <ul class="case-details">
+                <li>장애에 대비해 웹·앱·해외 주문별 PG를 재배포 없이 켜고 끌 수 있는 <strong>관리자용 API</strong>를 사전에 구현.</li>
+                <li>
+                  <strong>9월 10일 장애 발생.</strong> Razorpay 측이 해외 결제용 검증 규칙을 인도 국내 결제용 가맹점 ID(MID)에 잘못 적용해 해당 PG 주문 생성 <strong>100% 실패</strong>.
+                  <ul>
+                    <li>장애 기간 Razorpay 주문 생성 요청 <strong>1,511건 실패</strong>.</li>
+                  </ul>
+                </li>
+                <li><strong>9월 11일 14:30 발견 → 14:54 대응(KST, 24분).</strong> 관리자용 API로 재배포 없이 인도 국내 결제용 Razorpay만 격리하고, 기존 활성 상태인 인도 PG사 <strong>Cashfree</strong>의 결제는 중단 없이 유지.</li>
+              </ul>
+            </article>
+            <article class="resume-case">
+              <div class="case-heading">
+                <h4>해외 결제 연동</h4>
+                <span class="case-period">2026.08 – 2026.10</span>
+              </div>
+              <ul class="case-details">
+                <li><strong>Cashfree</strong> 단일 구성에 <strong>Razorpay Cross-border</strong>를 추가해 해외 결제 PG <strong>2개</strong> 확보.</li>
+                <li>기존 Razorpay 결제 흐름 재사용 · 해외 주문 데이터와 전용 키·MID 분리.</li>
+                <li><strong>PG 정산용 인보이스 전송 자동화.</strong> Celery 배치·SFTP로 전송하고 호스트 키 검증과 실패 재시도 적용.</li>
+                <li>결제 모듈 테스트 67개 · SFTP 전송 테스트 40개 통과로 회귀 검증.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+        <section class="resume-domain">
+          <h3>바우처</h3>
+          <div class="domain-cases">
+            <article class="resume-case">
+              <div class="case-heading">
+                <h4>발급형 바우처 개발</h4>
+                <span class="case-period">2026.07 – 2026.08</span>
+              </div>
+              <ul class="case-details">
+                <li>기존 바우처 시스템에 사용자별 발급·유효기간·사용 횟수를 관리하는 <strong>신규 발급형 바우처</strong> 개발.</li>
+                <li>활성화·발급·조회 API 구현. 발급 API에 <strong>조건부 UPDATE</strong>를 적용해 동시 요청에도 전체 발급 한도 보호.</li>
+                <li><strong>신규 바우처 조회 API 개선.</strong> 모든 사용자에게 노출되는 바우처와 특정 사용자에게 배정된 바우처를 단일 서브쿼리로 한 목록에 조회.
+                  <ul>
+                    <li>분리 조회·DB 병합 방식 대비 버퍼 접근 횟수 <strong>96.8% 감소</strong>(339 → 11) · 실행시간 <strong>53% 단축</strong>(0.166 → 0.078ms).</li>
+                  </ul>
+                </li>
+                <li>운영 사용자 <strong>2,177명</strong>에게 <strong>3,074건</strong> 발급.</li>
+              </ul>
+              <p class="benchmark-note">벤치마크 조건 · 바우처 20만 건, 타겟 82건, 첫 페이지 20건</p>
+            </article>
+          </div>
+        </section>
+        <section class="resume-domain admin-domain">
+          <h3>관리자 대시보드</h3>
+          <div class="domain-cases">
+            <article class="resume-case">
+              <div class="case-heading">
+                <h4>3개 운영 주체·3단계 권한 기반 관리자 대시보드 구축</h4>
+                <span class="case-period">2026.04 – 2026.07</span>
+              </div>
+              <ul class="case-details">
+                <li>Staff·Seller·HQ <strong>3개 운영 주체</strong>와 READ·WRITE·MANAGE <strong>3단계 기능 권한</strong>을 API 단위로 적용.</li>
+                <li><strong>Django Middleware</strong>의 역할 정보 주입, <strong>DRF Permission Class</strong>의 API 권한 검증, QuerySet의 데이터 범위 제한 구현.</li>
+                <li>그룹·권한·구성원 관리 API와 관리자 화면 구현.</li>
+                <li>그룹 멤버 추가는 기존 Staff·HQ 계정만 허용해, 그룹 관리 권한으로 신규 운영자 계정을 만드는 우회 경로 차단.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </section>
+      </div>
+
+      <div class="page page-two">
+      <section class="project-section">
+        <div class="section-title"><h2>PROJECT</h2></div>
+        <div class="project-head">
+          <strong>TRACEBACK</strong><span class="meta">의류 브랜드 공동 프로젝트 · 출시 준비</span>
+        </div>
+        <p class="stack">Django · DRF · React Router · PostgreSQL · GitHub Actions · AWS · Vercel</p>
+        <article class="resume-case">
+          <div class="case-heading">
+            <h3>의류 브랜드 자사몰 개발</h3>
+          </div>
+          <ul class="case-details">
+            <li><strong>구현 완료 · 인증.</strong> 이메일·카카오 인증과 계정 연결 해제·탈퇴 기능 구현. Vercel SSR과 AWS API로 분리된 환경에서 세션 인증·CSRF 흐름 검증.</li>
+            <li><strong>구현 완료 · 배포.</strong> GitHub Actions 검사·테스트를 통과한 이미지를 ECR에 저장하고 OIDC·SSM을 활용해 개발 EC2에 자동 배포.</li>
+            <li><strong>향후 개발.</strong> 상품·재고·장바구니·주문·결제 기능을 구현해 서비스 출시 예정. 재고 예약과 주문 생성의 트랜잭션 범위, 중복 웹훅에도 결제가 한 번만 반영되는 멱등 처리 기준을 사전 정의.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section>
+        <div class="section-title"><h2>SKILLS</h2></div>
+        <dl class="skills">
+          <dt>Backend</dt>
+          <dd>Python · Django · Django REST Framework · Celery</dd>
+          <dt>Frontend</dt>
+          <dd>TypeScript · React · Next.js</dd>
+          <dt>Data / Infra</dt>
+          <dd>PostgreSQL · Docker · AWS EC2 · GitHub Actions · Jenkins</dd>
+          <dt>Analytics / Ops</dt>
+          <dd>Airbridge · Amplitude · GA4 · Grafana · Logfire</dd>
+          <dt>Tools</dt>
+          <dd>Claude Code · MCP · Playwright · CodeRabbit</dd>
+        </dl>
+      </section>
+
+      <section>
+        <div class="section-title"><h2>DOCUMENTATION</h2></div>
+        <p class="artifact-link">
+          <strong>기술 문서 및 학습 기록</strong> ·
+          <a href="https://traceback-team.github.io/traceback-artifacts/"
+            >traceback-team.github.io/traceback-artifacts</a
+          ><br />TRACEBACK 구현 기록과 데이터베이스·알고리즘 개념 학습 자료를
+          구분해 정리한 문서 허브입니다.
         </p>
       </section>
 
@@ -474,190 +385,7 @@
           </li>
         </ul>
       </section>
-
-      <section>
-        <div class="section-title"><h2>EXPERIENCE</h2></div>
-        <div class="job-head">
-          <strong>VELYMONKEYS</strong
-          ><span class="meta">백엔드 엔지니어 · 서비스개발팀</span
-          ><span class="date">2026.01 - 2026.10.31</span>
-        </div>
-        <p class="context">
-          인도 시장에서 뷰티 제품을 판매하는 Saleor 기반 이커머스 플랫폼
-        </p>
-        <ul>
-          <li class="experience-category">결제·주문 시스템</li>
-          <li>
-            <strong
-              >국내 Razorpay V2 결제 모듈 신규 개발과 웹훅 누락 자동
-              복구</strong
-            ><span class="item-date">2026.03</span><br />기존 국내 Razorpay
-            결제는 클라이언트가 PG 결제를 먼저 시작해 서버에 PG 주문 ID와
-            요청·응답 기록이 남지 않았고, PG 웹훅이 누락되면 결제 결과를 확인해
-            주문에 반영하기 어려웠습니다. 기존 모듈을 수정하는 대신 Razorpay V2
-            게이트웨이 모듈을 새로 개발해 서버가 PG 주문을 생성하고 초기 거래와
-            요청·응답을 저장하도록 전환했습니다. PG에서는 결제가 진행됐지만
-            웹훅이 누락된 경우, 비동기 작업이 PG 상태를 다시 조회해 완료된
-            결제는 주문에 반영하고 승인만 된 결제는 자동 매입하도록
-            복구했습니다. 멤버십 결제에도 상태 조회·보정 작업을 추가해 4개월간
-            7,400건 이상의 갱신 상태를 자동 정정했습니다.
-          </li>
-          <li>
-            <strong>해외 주문용 Razorpay 결제 모듈 신규 도입</strong
-            ><span class="item-date">2026.07 – 2026.09</span><br />해외 주문
-            결제가 Cashfree 한 곳에만 의존해 장애와 운영 부담을 분산할 대체
-            수단이 필요했습니다. Razorpay 담당자와 해외 결제 도입 미팅을 진행해
-            목표 출시 일정과 국내 결제와의 차이를 확인하고, 기능별 적용 여부와
-            연동 범위를 협의했습니다. 합의한 범위를 바탕으로 국내 결제용
-            Razorpay V2의 공통 구조를 활용하되, 해외 주문 전용 결제 유형과
-            Razorpay MGS 게이트웨이 모듈을 별도로 개발했습니다. 고객·배송지·상품
-            분류 코드 검증, 결제 서명 확인, 미매입 결제 자동 매입을 구현하고
-            정산용 인보이스의 SFTP 전송·전송 결과 기록·실패 알림까지
-            연결했습니다.
-          </li>
-          <li class="experience-category">커머스 기능 및 API 개발</li>
-          <li>
-            <strong>사용자 발급형 바우처와 관리자 콘솔 개발</strong
-            ><span class="item-date">2026.07 – 2026.08</span><br />기존 바우처는
-            여러 사용자가 같은 바우처를 공유하고 사용 여부를 주문 기록으로만
-            확인해, 사용자가 언제 발급받았는지와 발급 후 실제로 사용했는지를
-            구분해 측정하기 어려웠습니다. 이를 개선해 이벤트 페이지 등 고객
-            접점에서 사용자가 직접 바우처를 발급받게 하고, 발급·사용 전환 지표를
-            캠페인 성과와 바우처 정책 개선에 활용하고자 했습니다. 기존 할인·보상
-            규칙은 Voucher에 유지하고, 사용자별 발급 기록은 IssuedVoucher로
-            분리해 발급 시점·발급 주체·유효기간·사용 횟수를 관리했습니다. 발급
-            API와 Amplitude 이벤트 수집을 구현했으며, 신규 관리자 콘솔에서
-            바우처 생성·활성화, 적용 대상 설정, 수동 발급과 발급 이력 조회까지
-            운영할 수 있도록 개발했습니다. 동시 발급 요청에도 전체 발급 한도가
-            초과되지 않도록 처리했으며, 사용자 2,177명에게 바우처 3,074개를
-            발급했습니다.
-          </li>
-          <li>
-            <strong>보안·유지보수·모니터링 개선을 위한 DRF 전환</strong
-            ><span class="item-date">2026.08 – 2026.10</span><br />기존 GraphQL
-            구조에서는 공개 기능과 인증이 필요한 기능의 접근 정책이 한곳에 섞여
-            있었고, 기능을 변경할 때 영향을 받는 범위를 파악하기 어려웠습니다.
-            요청이 하나의 엔드포인트에 모여 기능별 사용량과 오류 원인을
-            추적하기도 어려웠습니다. 핵심 기능을 공개용·인증용 DRF REST API로
-            분리하고 URL·설정·실행 서비스를 나눴습니다. 사용자 전용 API에는 인증
-            검사와 소유자 조건을 함께 적용했으며, Logfire로 API별 요청과 오류를
-            추적하도록 개선했습니다.
-          </li>
-          <li class="experience-category page-start">
-            관리자 플랫폼 및 권한 체계
-          </li>
-          <li>
-            <strong>기존 관리자 대시보드 교체와 역할별 권한 체계 구축</strong
-            ><span class="item-date">2026.04 – 2026.07</span><br />기존 관리자
-            대시보드는 기능별 Django 권한을 사용자에게 직접 부여하는 구조여서,
-            staff·seller·HQ처럼 역할이 다른 운영자의 계정 체계와 데이터 접근
-            범위를 분리해 관리하기 어려웠습니다. 신규 관리자 콘솔에서는 역할별
-            계정 모델을 분리하고, 각 역할에 필요한 기능을 조회·수정·관리 단계로
-            나눠 권한 체계를 재구성했습니다. 계정·메뉴·권한을 운영할 수 있는
-            REST API도 함께 개발했습니다. 또한 권한 그룹 관리 API로 새 구성원
-            계정까지 만들 수 있던 우회 경로를 차단했습니다. 그룹 권한 변경과
-            구성원 추가 API를 분리하고, 권한이나 역할이 맞지 않는 요청이
-            거부되는지 테스트했습니다.
-          </li>
-          <li class="experience-category">데이터·모니터링 기반 개선</li>
-          <li class="print-page-break">
-            <strong>사용자 행동 지표를 기반으로 기능과 API 개선</strong
-            ><br />기능 출시 후 Airbridge·Amplitude·GA4에서 유입 경로와 이용
-            흐름·전환 지표를 확인하고, 결과를 바탕으로 API 응답과 이벤트 수집
-            방식을 개선했습니다. MCP로 각 분석 도구의 데이터를 요약·비교하고
-            코드·DB와 대조해, 지표 변화가 실제 사용자 행동인지 수집 누락인지
-            구분했습니다. 발급형 바우처에서는 Amplitude의 발급 이벤트와 DB의
-            사용 기록을 연결해 발급부터 사용까지의 전환을 확인하고, 캠페인과
-            바우처 정책 개선에 활용했습니다.
-          </li>
-          <li>
-            <strong>운영 지표와 로그를 기반으로 장애 분석 및 배포 안정화</strong
-            ><br />배포 후 Logfire·Grafana에서 API 요청량과 오류 응답을
-            모니터링하고, 애플리케이션·배포·인프라 로그를 함께 확인해 문제
-            범위를 좁혔습니다. 분석 결과에 따라 외부 서비스 응답 처리와
-            Docker·Jenkins 배포 설정을 수정했으며, EC2 자원 부족처럼
-            애플리케이션 외부에서 발생한 배포 실패 원인도 구분해 대응했습니다.
-            수정 후에는 운영 지표와 로그를 다시 확인해 정상 동작을 검증했습니다.
-          </li>
-          <li class="experience-category">개발 프로세스 자동화</li>
-          <li>
-            <strong>AI 개발 규칙·자동 검증·릴리스 공유 체계 구축</strong
-            ><br />AI가 레거시 구현을 그대로 답습하거나 작업마다 다른 기준으로
-            코드를 생성하는 문제를 줄이기 위해, 공통 개발 원칙과
-            DRF·모델·인증·테스트 등 작업 경로별 규칙을 문서화해 대상 코드에 맞는
-            기준이 자동으로 적용되도록 구성했습니다. 설계 단계에서는 MCP로
-            요구사항·DB·사용자 지표를 함께 확인하며 대안을 비교하고, 구현 후에는
-            테스트·정적 검사와 Playwright 화면·네트워크 검증을 거치도록 절차를
-            정리했습니다. CodeRabbit에는 조직의 리뷰 규칙을 상속해 자동 리뷰
-            기준을 통일했으며, GitHub Release가 생성되면 관련 티켓을 모아 Notion
-            릴리스 노트를 만들고 Slack에 공유하도록 자동화했습니다.
-          </li>
-        </ul>
-      </section>
-
-      <section>
-        <div class="section-title"><h2>PROJECT</h2></div>
-        <div class="project-head">
-          <strong>TRACEBACK</strong
-          ><span class="meta">의류 브랜드 공동 프로젝트 · 실제 출시 준비</span>
-        </div>
-        <p class="stack">
-          Django 6.1 · DRF · React Router · PostgreSQL · Docker · GitHub Actions
-          · AWS · Vercel
-        </p>
-        <ul>
-          <li>
-            의류 제작을 담당하는 파트너와 함께 출시를 준비 중인 의류
-            브랜드입니다. 고객용 스토어와 브랜드 운영에 필요한 커머스 백엔드를
-            직접 개발하고 있습니다.
-          </li>
-          <li>
-            Django·DRF 백엔드와 React Router SSR 클라이언트를 분리하고,
-            이메일·카카오 인증과 세션·CSRF, 계정 연결 해제·탈퇴 흐름을
-            구현했습니다. Vercel과 AWS 개발 서버를 연결해 브라우저 인증 흐름을
-            검증하고 있습니다.
-          </li>
-          <li>
-            GitHub Actions가 품질 검사와 테스트를 통과한 이미지만 ECR에
-            저장하고, OIDC·SSM으로 EC2에 자동 배포하도록 구성했습니다. 개발
-            환경에서 RDS·SES·HTTPS 연결과 배포 이미지 일치 여부까지
-            검증했습니다.
-          </li>
-          <li>
-            상품·재고·장바구니·주문·결제는 단계별 구현을 앞두고 있으며, 비회원
-            구매와 재고 예약, PG 웹훅·상태 조회의 중복 처리 방지 등 실제 운영을
-            위한 기준을 먼저 정의했습니다.
-          </li>
-        </ul>
-      </section>
-
-      <section>
-        <div class="section-title"><h2>DOCUMENTATION</h2></div>
-        <p class="artifact-link">
-          <strong>기술 문서 및 학습 기록</strong> ·
-          <a href="https://traceback-team.github.io/traceback-artifacts/"
-            >traceback-team.github.io/traceback-artifacts</a
-          ><br />TRACEBACK 구현 기록과 데이터베이스·알고리즘 개념 학습 자료를
-          구분해 정리한 문서 허브입니다.
-        </p>
-      </section>
-
-      <section>
-        <div class="section-title"><h2>SKILLS</h2></div>
-        <dl class="skills">
-          <dt>Backend</dt>
-          <dd>Python · Django · Django REST Framework · Celery</dd>
-          <dt>Frontend</dt>
-          <dd>TypeScript · React · Next.js</dd>
-          <dt>Data / Infra</dt>
-          <dd>PostgreSQL · Docker · AWS EC2 · GitHub Actions · Jenkins</dd>
-          <dt>Analytics / Ops</dt>
-          <dd>Airbridge · Amplitude · GA4 · Grafana · Logfire</dd>
-          <dt>AI / Tools</dt>
-          <dd>Claude Code · MCP · Playwright · CodeRabbit</dd>
-        </dl>
-      </section>
+      </div>
     </main>
-    <script src="../navigation.js?v=2"></script>
   </body>
 </html>
