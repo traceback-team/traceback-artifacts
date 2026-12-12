@@ -4,59 +4,194 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="artifact-format" content="standalone">
-<meta name="description" content="자료구조·알고리즘·공통 기초를 분야와 우선순위로 찾고 이론과 문제 풀이를 연결하는 학습 정리판">
 <title>자료구조·알고리즘 정리판</title>
+<link rel="stylesheet" href="../../python/reference.css?v=3">
 <style>
-:root{--ink:#172b38;--sub:#5b6f77;--line:#cbd8d8;--paper:#fffdf8;--canvas:#f3f1e9;--teal:#087b74;--teal-soft:#e4f3ef;--orange:#a55d1f;--orange-soft:#fff0dc;--violet:#69528f;--violet-soft:#f2edf8;--blue:#376a8b;--blue-soft:#eaf2f7;--danger:#a74453;--shadow:0 16px 35px rgba(23,43,56,.07);font-family:Inter,system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;color:var(--ink);background:var(--canvas);line-height:1.55}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:linear-gradient(180deg,#faf9f4 0,#f3f1e9 560px)}button,input,select{font:inherit}button,a,select{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #db8734;outline-offset:3px}h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance;line-height:1.18}.page{max-width:1180px;margin:auto;padding:0 24px 80px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}.brand{font-size:.7rem;font-weight:950;letter-spacing:.13em}.top nav{display:flex;gap:7px;flex-wrap:wrap}.top a,.top button{border:1px solid var(--line);border-radius:6px;background:#fff;padding:7px 10px;color:var(--ink);text-decoration:none;font-size:.74rem;font-weight:850}.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:42px;align-items:end;padding:46px 0 30px}.eyebrow{font-size:.67rem;font-weight:950;letter-spacing:.14em;color:var(--teal)}.hero h1{margin-top:7px;font-size:clamp(2.5rem,5vw,4.6rem);letter-spacing:-.055em}.hero-copy{max-width:64ch;margin-top:14px;color:var(--sub)}.hero-rule{padding:17px;border-left:5px solid var(--orange);background:var(--orange-soft);border-radius:4px}.hero-rule strong{display:block}.hero-rule p{margin-top:6px;color:#705237;font-size:.79rem}.path{display:grid;grid-template-columns:1fr 42px 1fr 42px 1fr;gap:7px;align-items:stretch;margin-bottom:16px}.path article{padding:15px;border:1px solid var(--line);border-radius:8px;background:#fff}.path article:nth-of-type(1){border-top:4px solid var(--blue)}.path article:nth-of-type(2){border-top:4px solid var(--teal)}.path article:nth-of-type(3){border-top:4px solid var(--violet)}.path>b{display:grid;place-items:center;color:var(--teal);font-size:1.25rem}.path small{font-size:.62rem;font-weight:950;letter-spacing:.08em;color:var(--sub)}.path h2{margin-top:3px;font-size:.98rem}.path p{margin-top:5px;color:var(--sub);font-size:.75rem}.audit{margin-bottom:16px;border:1px solid var(--line);border-radius:9px;background:var(--paper);overflow:hidden}.audit summary{display:flex;justify-content:space-between;gap:12px;padding:13px 16px;cursor:pointer;list-style:none;font-size:.79rem;font-weight:900}.audit summary::-webkit-details-marker{display:none}.audit summary::after{content:"점검 내용 펼치기";color:var(--teal);font-size:.68rem}.audit[open] summary::after{content:"접기"}.audit-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}.audit-grid article{padding:14px 16px;border-right:1px solid var(--line)}.audit-grid article:last-child{border-right:0}.audit-grid small{font-size:.61rem;font-weight:950;letter-spacing:.08em;color:var(--sub)}.audit-grid strong{display:block;margin-top:3px;font-size:.86rem}.audit-grid p{margin-top:5px;color:var(--sub);font-size:.72rem}.dashboard{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;margin-bottom:12px}.progress-card{display:flex;gap:16px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:var(--shadow)}.progress-ring{--progress:0deg;display:grid;place-items:center;flex:0 0 88px;width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--teal) var(--progress),#dce6e3 0);position:relative}.progress-ring::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--paper)}.progress-ring strong{position:relative;z-index:1;font-size:1.15rem;font-variant-numeric:tabular-nums}.progress-card small{display:block;color:var(--sub);font-size:.67rem;font-weight:850}.progress-card h2{margin-top:3px;font-size:1.05rem}.progress-card p{margin-top:4px;color:var(--sub);font-size:.72rem}.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden;box-shadow:var(--shadow)}.stat{padding:16px;border-right:1px solid var(--line)}.stat:last-child{border-right:0}.stat strong{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums}.stat span{display:block;color:var(--sub);font-size:.72rem}.stat[data-status=learning]{border-top:4px solid var(--orange)}.stat[data-status=done]{border-top:4px solid var(--teal)}.stat[data-status=review]{border-top:4px solid var(--violet)}.stat[data-status=unlearned]{border-top:4px solid #89989e}.toolbar{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:minmax(190px,1fr) auto;gap:12px;align-items:end;margin:18px 0 10px;padding:13px;border:1px solid var(--line);border-radius:9px;background:rgba(255,253,248,.96);backdrop-filter:blur(8px)}.search label{display:block;margin-bottom:4px;color:var(--sub);font-size:.67rem;font-weight:900}.search input{width:100%;height:41px;border:1px solid #aebfc2;border-radius:6px;background:#fff;padding:0 11px;color:var(--ink)}.filters{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.filters button{height:41px;border:1px solid var(--line);border-radius:999px;background:#fff;padding:0 12px;color:var(--sub);font-size:.72rem;font-weight:850}.filters button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}.list-head{display:grid;grid-template-columns:56px 128px minmax(0,1fr) 100px 156px 96px;gap:10px;padding:7px 14px;color:var(--sub);font-size:.64rem;font-weight:900;letter-spacing:.06em}.topic-list{display:grid;gap:7px}.topic-item{--type-color:var(--blue);border:1px solid var(--line);border-left:5px solid var(--type-color);border-radius:8px;background:var(--paper);overflow:hidden}.topic-item[data-type=algorithm]{--type-color:var(--teal)}.topic-item[data-type=foundation]{--type-color:var(--violet)}.topic-item[hidden]{display:none}.topic-item summary{display:grid;grid-template-columns:46px 128px minmax(0,1fr) 100px 156px 96px;gap:10px;align-items:center;min-height:72px;padding:10px 14px;cursor:pointer;list-style:none}.topic-item summary::-webkit-details-marker{display:none}.topic-item summary::after{content:"＋ 펼치기";grid-column:6;color:var(--sub);font-size:.68rem;font-weight:850;text-align:right}.topic-item[open] summary::after{content:"− 접기";color:var(--teal)}.seq{font:800 .76rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sub);font-variant-numeric:tabular-nums}.type-badge,.priority{display:inline-flex;align-items:center;width:max-content;border-radius:999px;padding:4px 8px;font-size:.66rem;font-weight:900}.type-badge{border:1px solid color-mix(in srgb,var(--type-color) 48%,white);background:color-mix(in srgb,var(--type-color) 10%,white);color:var(--type-color)}.topic-name strong{display:block;font-size:.92rem}.topic-name span{display:block;margin-top:3px;color:var(--sub);font-size:.71rem}.priority{border:1px solid var(--line);background:#fff;color:var(--sub)}.priority.required{border-color:#d2a274;background:var(--orange-soft);color:#7d4718}.priority.advanced{border-color:#c7b6df;background:var(--violet-soft);color:var(--violet)}.status-select{width:100%;height:37px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 7px;color:var(--ink);font-size:.72rem;font-weight:800}.mini-progress{display:grid;gap:4px}.mini-progress span{font-size:.66rem;color:var(--sub);font-variant-numeric:tabular-nums}.ticks{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}.ticks i{height:4px;border-radius:4px;background:#dce4e3}.ticks i.on{background:var(--teal)}.topic-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:18px;padding:18px 20px 20px;border-top:1px solid var(--line);background:#fbfaf5}.criteria h3,.resources h3{font-size:.84rem}.criteria-intro,.resources-intro{margin-top:3px;color:var(--sub);font-size:.71rem}.criteria-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:11px}.criterion{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:.74rem}.criterion input{width:17px;height:17px;margin:1px 0 0;accent-color:var(--teal)}.resources{padding-left:18px;border-left:1px solid var(--line)}.resource-list{display:grid;gap:7px;margin-top:11px}.resource-card{padding:10px;border:1px solid var(--line);border-radius:6px;background:#fff}.resource-card small{display:block;color:var(--sub);font-size:.63rem;font-weight:850}.resource-card strong{display:block;margin-top:2px;font-size:.8rem}.resource-links{display:flex;gap:6px;margin-top:8px}.resource-links a{border:1px solid var(--line);border-radius:5px;padding:5px 8px;color:var(--ink);text-decoration:none;font-size:.68rem;font-weight:850}.resource-links a:last-child{border-color:#9fcabe;background:var(--teal-soft);color:#075f59}.empty-resource{margin-top:11px;padding:10px;border:1px dashed #aebfc2;border-radius:6px;color:var(--sub);font-size:.7rem}.legend{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding:13px;border-top:1px solid var(--line);color:var(--sub);font-size:.69rem}.legend p{max-width:76ch}.reset{border:0;background:transparent;color:var(--danger);font-weight:850;white-space:nowrap;cursor:pointer}.empty{padding:30px;border:1px dashed var(--line);border-radius:8px;background:#fff;text-align:center;color:var(--sub)}.foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--sub);font-size:.69rem}
-.toolbar{grid-template-columns:minmax(190px,1fr) auto auto}.search label,.priority-filter label{display:block;margin-bottom:4px;color:var(--sub);font-size:.67rem;font-weight:900}.priority-filter select{height:41px;border:1px solid #aebfc2;border-radius:6px;background:#fff;padding:0 30px 0 10px;color:var(--ink);font-size:.74rem;font-weight:800}.roadmap{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.8fr);gap:22px;align-items:end;margin:22px 0;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:var(--shadow)}.roadmap-copy h2{margin-top:4px;font-size:1.16rem}.roadmap-copy>p:last-child{margin-top:7px;color:var(--sub);font-size:.75rem}.roadmap ol{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:0;padding:0;list-style:none}.roadmap li{position:relative;background:#f2e1df;border-top:4px solid #bb7773}.roadmap li.core{background:#fff0c7;border-top-color:#dda51b}.roadmap li:not(:last-child)::after{content:"›";position:absolute;right:-7px;top:26px;z-index:2;width:14px;height:14px;border-radius:50%;background:var(--paper);color:var(--sub);font-weight:950;text-align:center;line-height:13px}.roadmap a{display:grid;gap:2px;min-height:79px;padding:10px;color:var(--ink);text-decoration:none}.roadmap small{color:var(--sub);font-size:.6rem;font-weight:950;letter-spacing:.06em}.roadmap strong{font-size:.78rem}.roadmap span{color:var(--sub);font-size:.62rem}.phase-marker{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:18px;padding:11px 14px;border-block:1px solid var(--line);background:#f2e1df}.phase-marker[data-tone=core]{background:#fff0c7}.phase-marker b{font:900 .72rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--orange)}.phase-marker strong{font-size:.9rem}.phase-marker span{color:var(--sub);font-size:.7rem}.phase-marker[hidden]{display:none}
-.roadmap button{display:grid;gap:2px;width:100%;min-height:79px;border:0;background:transparent;padding:10px;color:var(--ink);text-align:left;cursor:pointer}.path button,.path a{display:inline-block;margin-top:10px;border:0;border-bottom:1px solid currentColor;background:transparent;padding:3px 0;color:var(--type-color,var(--teal));text-decoration:none;font-size:.7rem;font-weight:900;cursor:pointer}.path article:nth-of-type(1){--type-color:var(--blue)}.path article:nth-of-type(2){--type-color:var(--teal)}.path article:nth-of-type(3){--type-color:var(--violet)}.problem-library{margin:18px 0;padding:20px;border:1px solid #c7b6df;border-top:5px solid var(--violet);border-radius:10px;background:var(--violet-soft);box-shadow:var(--shadow);scroll-margin-top:14px}.problem-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.65fr);gap:24px;align-items:end}.problem-head h2{margin-top:4px;font-size:1.2rem}.problem-head>div>p:last-child{margin-top:6px;color:var(--sub);font-size:.74rem}.problem-search{display:grid;grid-template-columns:1fr auto;gap:4px 10px}.problem-search label{grid-column:1/3;color:var(--sub);font-size:.67rem;font-weight:900}.problem-search input{height:40px;border:1px solid #b8a5d2;border-radius:6px;background:#fff;padding:0 10px}.problem-search span{align-self:center;color:var(--sub);font-size:.68rem;font-weight:850;white-space:nowrap}.problem-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}.problem-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:15px;border:1px solid #c7b6df;border-radius:7px;background:#fff}.problem-card[hidden]{display:none}.problem-card small{color:var(--sub);font-size:.64rem;font-weight:900}.problem-card h3{margin-top:3px;font-size:.94rem}.problem-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.problem-tags button{border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:4px 7px;color:var(--sub);font-size:.63rem;font-weight:850;cursor:pointer}.problem-tags button.primary{border-color:#b9a1d4;background:var(--violet-soft);color:var(--violet)}.problem-actions{display:flex;gap:6px;align-items:start}.problem-actions a{border:1px solid var(--line);border-radius:5px;padding:6px 8px;color:var(--ink);text-decoration:none;font-size:.68rem;font-weight:900;white-space:nowrap}.problem-actions a:last-child{border-color:#b9a1d4;background:var(--violet-soft);color:var(--violet)}
-@media(max-width:900px){.hero{grid-template-columns:1fr}.audit-grid{grid-template-columns:1fr}.audit-grid article{border-right:0;border-bottom:1px solid var(--line)}.audit-grid article:last-child{border-bottom:0}.dashboard{grid-template-columns:1fr}.list-head{display:none}.topic-item summary{grid-template-columns:38px 112px minmax(0,1fr) 88px}.status-select{grid-column:2/4}.mini-progress{grid-column:4}.topic-item summary::after{grid-column:4}.topic-body{grid-template-columns:1fr}.resources{padding:16px 0 0;border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:650px){.page{padding:0 14px 60px}.top{align-items:flex-start}.top nav a:nth-child(2){display:none}.hero{gap:18px;padding:30px 0 24px}.hero h1{font-size:2.55rem}.path{grid-template-columns:1fr}.path>b{min-height:22px}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}.toolbar{position:static;grid-template-columns:1fr}.filters{justify-content:flex-start;overflow:auto;flex-wrap:nowrap;padding-bottom:2px}.filters button{flex:0 0 auto}.topic-item summary{grid-template-columns:34px 1fr auto;gap:7px;padding:11px}.type-badge{grid-column:2}.topic-name{grid-column:2/4}.priority{grid-column:3;grid-row:1/3}.status-select{grid-column:2/4}.mini-progress{grid-column:2/3}.topic-item summary::after{grid-column:3;font-size:.64rem}.criteria-grid{grid-template-columns:1fr}.topic-body{padding:16px 14px}.legend{display:grid}.progress-card{padding:15px}}
-@media(max-width:760px){.roadmap{grid-template-columns:1fr}.roadmap ol{grid-template-columns:1fr}.roadmap li:not(:last-child)::after{content:"↓";right:16px;top:auto;bottom:-10px}.roadmap a,.roadmap button{min-height:0}.phase-marker{grid-template-columns:46px 1fr}.phase-marker span{grid-column:2}}
-@media(max-width:760px){.problem-head{grid-template-columns:1fr}.problem-grid{grid-template-columns:1fr}.problem-card{grid-template-columns:1fr}.problem-actions{flex-wrap:wrap}.problem-search{grid-template-columns:1fr}.problem-search label{grid-column:1}.problem-search span{justify-self:start}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@page{size:A4;margin:10mm}@media print{body{background:#fff}.page{max-width:none;padding:0}.top nav,.toolbar,.reset{display:none}.hero{padding:8mm 0}.topic-item{break-inside:avoid}.topic-item:not([open])>.topic-body{display:grid}.topic-item summary::after{display:none}.foot{margin-top:8mm}}
-@media print{.topic-item[hidden]{display:block}.phase-marker[hidden]{display:grid}}
-@media print{.problem-search{display:none}.problem-card{break-inside:avoid}.problem-card[hidden]{display:grid}}
-.ticks{grid-template-columns:repeat(var(--criterion-count,5),1fr)}
-.list-head{grid-template-columns:56px 128px minmax(0,1fr) 100px}.topic-item summary{grid-template-columns:46px 128px minmax(0,1fr) 100px 96px}.topic-item summary::after{grid-column:5}
-@media(max-width:900px){.topic-item summary{grid-template-columns:38px 112px minmax(0,1fr) 88px}.topic-item summary::after{grid-column:4}}
-@media(max-width:650px){.topic-item summary{grid-template-columns:34px 1fr auto;gap:7px;padding:11px}.type-badge{grid-column:2;grid-row:1}.priority{grid-column:3;grid-row:1}.topic-name{grid-column:2/4;grid-row:2}.topic-item summary::after{grid-column:3;grid-row:3}}
-.topic-map{margin:22px 0;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:var(--shadow);scroll-margin-top:14px}.topic-map-head{display:flex;justify-content:space-between;gap:24px;align-items:end;padding-bottom:15px}.topic-map-head h2{margin-top:4px;font-size:1.16rem}.topic-map-head p:last-child{max-width:62ch;margin-top:6px;color:var(--sub);font-size:.74rem}.map-legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;color:var(--sub);font-size:.66rem;white-space:nowrap}.map-legend span{display:inline-flex;gap:5px;align-items:center}.map-legend i{width:13px;height:9px;border:1px solid var(--line);border-radius:3px;background:#fff}.map-legend .required{border-color:#d2a274;background:var(--orange-soft)}.map-legend .advanced{border-style:dashed;border-color:#a996c2;background:var(--violet-soft)}.map-groups{border-top:1px solid var(--line)}.map-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}.map-label small{display:block;color:var(--sub);font-size:.59rem;font-weight:900;letter-spacing:.08em}.map-label strong{display:block;margin-top:2px;font-size:.8rem}.map-chips{display:flex;gap:6px;flex-wrap:wrap}.map-chip{position:relative;border:1px solid var(--line);border-radius:7px;background:#fff;padding:6px 9px;color:var(--ink);font-size:.7rem;font-weight:850;cursor:pointer}.map-chip.required{border-color:#d2a274;background:var(--orange-soft)}.map-chip.advanced{border-style:dashed;border-color:#a996c2;background:var(--violet-soft);color:var(--violet)}.map-chip.has-problem{padding-right:35px}.map-chip.has-problem::after{content:"문제";position:absolute;right:7px;color:#1768d2;font-size:.55rem;font-weight:950}.map-note{margin-top:12px;color:var(--sub);font-size:.68rem}.map-note strong{color:var(--ink)}
-@media(max-width:700px){.topic-map{padding:16px 14px}.topic-map-head{display:grid}.map-legend{justify-content:flex-start}.map-row{grid-template-columns:1fr}.map-chips{gap:5px}.map-chip{padding:7px 9px}}
-@media print{.topic-map{box-shadow:none}.map-row{break-inside:avoid}.map-chip{background:#fff!important}}
+:root{scrollbar-gutter:stable;font-family:system-ui,sans-serif;color:#203329;background:#f3f5ef;line-height:1.55}
+*{box-sizing:border-box}
+body{margin:0}
+.page{max-width:75rem;margin:auto;padding:1.5rem clamp(1rem,3vw,2rem) 3rem}
+h1{font-size:clamp(1.45rem,3vw,2.15rem);margin:0 0 .8rem}
+h2{font-size:1.2rem;margin:0 0 .6rem}
+a{color:#176747;text-underline-offset:3px}
+.view-nav{position:sticky;top:var(--tb-nav-height,0px);z-index:2;display:flex;gap:.4rem;background:#f3f5ef;border-bottom:1px solid #b7c9ba;margin-bottom:1rem}
+.view-nav a,.view-nav button{font:inherit;padding:.6rem .9rem}
+.view-nav a{text-decoration:none;color:inherit;border-bottom:3px solid transparent}
+.view-nav a[aria-current=page]{color:#176747;border-color:#176747;font-weight:700}
+.view-nav button{margin-left:auto;align-self:center;background:#fff;border:1px solid #adbcb1;border-radius:6px;font-size:.82rem;cursor:pointer}
+.workspace{min-height:calc(100svh - var(--tb-nav-height,0px))}
+#function-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .65rem 1rem;
+  margin-top: .85rem;
+}
+.function-group { padding: .55rem 0; border-top: 1px solid #e3e7eb; }
+.function-group h2 { font-size: 1rem; margin: 0; }
+.function-group p { color: #556273; font-size: .8125rem; margin-top: .25rem; }
+
+.concept-row,.problem-card{background:#fff;border:1px solid #cbd8cd;border-radius:10px}
+.priority-group + .priority-group{margin-top:1rem}
+.priority-group h2{display:flex;align-items:baseline;gap:.55rem;margin:0 0 .45rem}
+.priority-group h2 small{font-size:.8rem;color:#506659;font-weight:400}
+.controls{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.65rem}
+.controls label{display:grid;gap:.2rem;font-size:.83rem}
+.controls input,.controls select{max-width:100%;min-height:40px;border:1px solid #a8b9ac;border-radius:6px;background:white;padding:.3rem .5rem;font:inherit;color:inherit}
+.progress{margin:.15rem 0 .65rem;color:#395447;font-size:.88rem}
+.concept-list,.problem-list{display:grid;gap:.45rem}
+.concept-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem 1rem;align-items:center;padding:.55rem .7rem;scroll-margin-top:8rem}
+.concept-row:target{border-color:#176747}
+.concept-row label{display:flex;align-items:center;gap:.35rem;white-space:nowrap;font-size:.82rem}
+.concept-row input{width:1.15rem;height:1.15rem;accent-color:#176747}
+.concept-row small{display:block;color:#506659;overflow-wrap:anywhere}
+.problem-card{padding:.8rem}
+.problem-card h3{margin:.2rem 0;font-size:1rem}
+.problem-card p{margin:.35rem 0}
+.problem-card a+a{margin-left:.7rem}
+[hidden]{display:none!important}
+@media(max-width:520px){
+  .view-nav{flex-wrap:wrap}
+  .view-nav a,.view-nav button{padding:.45rem .5rem;font-size:.85rem}
+}
+.print-heading{display:none}
+@media print{
+  .view-nav,.controls,#function-search,#function-search-status{display:none!important}
+  .print-heading,.workspace section[hidden],.function-group[hidden]{display:block!important}
+  .function-group li[hidden]{display:list-item!important}
+  .function-group{break-inside:avoid}
+  .workspace{display:block;min-height:0}
+  .problem-list{margin-bottom:1rem}
+}
 </style>
 </head>
 <body>
 <main class="page">
-<header class="top"><div class="brand">DATA STRUCTURE · ALGORITHM</div><nav aria-label="문서 이동"><a href="../../../../index.html">전체 목차</a><a href="#topic-map">분야 지도</a><a href="#topic-list">학습 목록</a><a href="#problem-library">문제 목록</a><button type="button" onclick="window.print()">PDF 저장</button></nav></header>
-<section class="hero"><div><p class="eyebrow">ONE BOARD · CONNECTED STUDY</p><h1>배우고, 구현하고,<br>문제로 증명하기</h1><p class="hero-copy">자료구조와 알고리즘을 선행관계에 따라 한 정리판에서 공부합니다. 각 항목을 펼치면 그 개념에 연결된 코딩 테스트 문제와 풀이 기록을 함께 볼 수 있습니다.</p></div><aside class="hero-rule"><strong>개념별 정리 기준</strong><p>자료구조는 연산과 구현, 알고리즘은 적용 조건과 반례, 공통 기초는 계산과 판단처럼 주제에 맞는 기준으로 확인합니다.</p></aside></section>
-<section class="path" aria-label="정리판 안에서 연결되는 세 가지 학습 정보"><article><small>DATA STRUCTURE</small><h2>자료구조 공부</h2><p>배열·스택·트리처럼 데이터를 담고 다루는 도구를 모아 봅니다.</p><button type="button" data-hub-filter="structure">자료구조 목록 보기 →</button></article><b aria-hidden="true">＋</b><article><small>ALGORITHM</small><h2>알고리즘 공부</h2><p>탐색·정렬·DP처럼 문제를 해결하는 절차를 모아 봅니다.</p><button type="button" data-hub-filter="algorithm">알고리즘 목록 보기 →</button></article><b aria-hidden="true">＋</b><article><small>CONNECTED PRACTICE</small><h2>개념별 문제·풀이</h2><p>연결된 문제를 한곳에서 찾고 관련 학습 항목으로 돌아갑니다.</p><button type="button" data-problem-list>문제 풀이 모아보기 →</button></article></section>
-<details class="audit"><summary>가져온 목록을 코딩 테스트 학습 기준으로 점검했습니다</summary><div class="audit-grid"><article><small>KEEP</small><strong>삭제할 항목 없음</strong><p>심화 항목은 버리지 않고 우선순위로 학습 시점을 구분합니다.</p></article><article><small>SUBTOPIC · 4</small><strong>관련 항목 안에서 보완</strong><p>2차원 배열·격자 탐색, 카운팅 정렬, 2차원 누적 합, 조합론 기초를 새 항목으로 늘리지 않고 연결했습니다.</p></article><article><small>ORDER</small><strong>선행 개념을 먼저</strong><p>자료구조와 알고리즘은 한 흐름으로 배우되 배지와 필터로 성격을 구분하고, 그래프 표현을 DFS·BFS보다 먼저 익힙니다.</p></article></div></details>
+<h1>자료구조·알고리즘 정리판</h1>
+<nav class="view-nav" aria-label="정리판 보기">
+  <a href="#topic-list" data-view="concepts" aria-current="page">개념별 학습</a>
+  <a href="#problem-library" data-view="problems">문제 풀이</a>
+  <a href="#python-reference" data-view="functions">Python 함수·메서드</a>
+  <button type="button" onclick="window.print()">PDF 저장</button>
+</nav>
+<div class="workspace">
 
-<section class="roadmap" aria-labelledby="roadmap-title"><div class="roadmap-copy"><p class="eyebrow">RECOMMENDED ORDER</p><h2 id="roadmap-title">한 줄로 이어지는 학습 순서</h2><p>첨부한 커리큘럼의 흐름을 기준으로 재배치했습니다. 노란 단계는 먼저 익힐 핵심, 옅은 단계는 그 기반 위에 쌓는 후속·심화입니다.</p></div><ol><li class="core"><button type="button" data-stage-jump="foundation"><small>01 · 핵심</small><strong>기반 도구</strong><span>복잡도부터 덱까지 · 10</span></button></li><li class="core"><button type="button" data-stage-jump="problem-solving"><small>02 · 핵심</small><strong>문제 해결</strong><span>구현부터 DP까지 · 9</span></button></li><li><button type="button" data-stage-jump="efficiency"><small>03 · 확장</small><strong>탐색과 효율</strong><span>수학·탐색·구간 · 11</span></button></li><li><button type="button" data-stage-jump="graph"><small>04 · 확장</small><strong>그래프와 경로</strong><span>표현부터 최단 경로 · 11</span></button></li><li><button type="button" data-stage-jump="advanced"><small>05 · 심화</small><strong>고급 도구</strong><span>문자열·구간·고급 탐색 · 15</span></button></li></ol></section>
-
-<section class="topic-map" id="topic-map" aria-labelledby="topic-map-title"><header class="topic-map-head"><div><p class="eyebrow">TOPIC MAP</p><h2 id="topic-map-title">분야별로 빠르게 찾기</h2><p>학습 순서와 별개로 비슷한 도구를 한 줄에 모았습니다. 항목을 누르면 아래 상세 목록이 열립니다.</p></div><div class="map-legend" aria-label="우선순위 표시"><span><i class="required"></i>필수</span><span><i></i>권장</span><span><i class="advanced"></i>심화</span></div></header><div class="map-groups" id="topic-map-groups"></div><p class="map-note"><strong>분류 기준:</strong> 한 개념은 가장 먼저 찾기 쉬운 대표 분야에 한 번만 넣었습니다. 자료구조·알고리즘·공통 기초 구분은 상세 목록의 배지에서 계속 확인합니다.</p></section>
-
-<section class="problem-library" id="problem-library" aria-labelledby="problem-library-title"><header class="problem-head"><div><p class="eyebrow">PROBLEM LIBRARY</p><h2 id="problem-library-title">문제 풀이 모음</h2><p>정리판의 여러 개념에 연결된 문제를 중복 없이 모았습니다.</p></div><div class="problem-search"><label for="problem-search">문제 찾기</label><input id="problem-search" type="search" placeholder="문제명·플랫폼·연결 개념" autocomplete="off"><span id="problem-count" role="status" aria-live="polite"></span></div></header><div class="problem-grid" id="problem-list"></div><p class="empty" id="problem-empty" hidden>검색 조건에 맞는 문제가 없습니다.</p></section>
-
-<section class="toolbar" aria-label="학습 항목 검색과 필터"><div class="search"><label for="topic-search">항목 찾기</label><input id="topic-search" type="search" placeholder="예: 배열, DFS, 복잡도" autocomplete="off"></div><div class="priority-filter"><label for="priority-filter">우선순위</label><select id="priority-filter"><option value="all">전체</option><option value="필수">필수</option><option value="권장">권장</option><option value="심화">심화</option></select></div><div class="filters" role="group" aria-label="유형 필터"><button type="button" data-filter="all" aria-pressed="true">전체 56</button><button type="button" data-filter="structure" aria-pressed="false">자료구조 15</button><button type="button" data-filter="algorithm" aria-pressed="false">알고리즘 33</button><button type="button" data-filter="foundation" aria-pressed="false">공통 기초 8</button></div></section>
-
-<div class="list-head" aria-hidden="true"><span>번호</span><span>유형</span><span>학습 항목</span><span>우선순위</span></div>
-<section class="topic-list" id="topic-list" aria-label="알고리즘 전체 학습 목록"></section>
-<p class="empty" id="empty" hidden>조건에 맞는 학습 항목이 없습니다.</p>
-<div class="legend"><p><strong>학습 기록 방식:</strong> 브라우저의 임시 상태 대신 실제로 정리한 이론 노트와 문제 풀이를 해당 항목에 연결합니다. 완료 여부는 학습 자료가 추가될 때 문서에 함께 반영합니다.</p></div>
-<footer class="foot">알고리즘 학습 정리판 · 자료구조·알고리즘·공통 기초를 하나의 커리큘럼으로 관리합니다.</footer>
+  <div>
+    <section id="concepts" aria-label="개념별 학습">
+      <div class="controls">
+        <label>개념 검색<input id="topic-search" type="search" placeholder="배열, DFS, 복잡도"></label>
+        <label>분야<select id="kind"><option value="all">전체</option><option value="structure">자료구조</option><option value="algorithm">알고리즘</option><option value="foundation">공통 기초</option></select></label>
+        <label>중요도<select id="priority"><option value="all">전체</option><option value="필수">필수</option><option value="권장">권장</option><option value="심화">심화</option></select></label>
+        <label>학습 상태<select id="status"><option value="all">전체</option><option value="todo">미학습</option><option value="done">학습 완료</option></select></label>
+      </div>
+      <p class="progress" id="progress" role="status"></p>
+      <p class="progress" id="storage-message" role="status" hidden>이 브라우저에서 학습 상태를 저장할 수 없습니다.</p>
+      <div class="concept-list" id="topic-list"></div>
+    </section>
+    <section id="problem-library" aria-label="문제 풀이" hidden>
+      <div class="controls">
+        <label>문제 검색<input id="problem-search" type="search"></label>
+        <label>난이도<select id="difficulty"><option value="all">전체</option></select></label>
+      </div>
+      <div id="problem-list" class="problem-list"></div>
+      <p class="progress" id="problem-empty" role="status" hidden>조건에 맞는 문제가 없습니다.</p>
+    </section>
+    <section id="python-reference" aria-label="Python 함수·메서드" hidden>
+<h2 class="print-heading">Python 함수·메서드</h2>
+<aside class="function-index" aria-label="함수 색인">
+  <form id="function-search">
+    <label for="function-query">함수·메서드 찾기</label>
+    <input type="search" id="function-query" placeholder="예: map, print, split" autocomplete="off">
+  </form>
+  <div id="function-links">
+    <div class="function-group">
+      <h2>범용 내장 함수</h2>
+      <p>입출력과 문자·정수 변환에 사용합니다. 함수마다 받는 값의 조건이 있습니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#input"><code>input()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#print"><code>print()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#ord"><code>ord()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#ord"><code>chr()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>이터러블을 받는 내장 함수</h2>
+      <p>list, tuple, str처럼 순회할 수 있는 값을 받습니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#map"><code>map()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#sorted"><code>sorted()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#tuple"><code>iter()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>이터레이터를 받는 내장 함수</h2>
+      <p>값을 하나씩 꺼냅니다. 리스트나 문자열은 iter()로 이터레이터를 만들어 전달합니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#map"><code>next()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>길이가 있는 객체를 받는 내장 함수</h2>
+      <p>리스트, 튜플, 문자열처럼 길이를 제공하는 객체에 사용합니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#len"><code>len()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>내장 타입 생성</h2>
+      <p>리스트·튜플·집합으로 담거나 정수 범위를 만듭니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#tuple"><code>list()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#tuple"><code>tuple()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#tuple"><code>set()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#range"><code>range()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>리스트 메서드</h2>
+      <p>리스트 객체 뒤에 점을 붙여 호출합니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#append"><code>list.append()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#count"><code>list.count()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#index"><code>list.index()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>튜플 메서드</h2>
+      <p>튜플에서 원소의 개수와 위치를 찾습니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#count"><code>tuple.count()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#index"><code>tuple.index()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>문자열 메서드</h2>
+      <p>문자열 객체 뒤에 점을 붙여 호출합니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#split"><code>str.split()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#replace"><code>str.replace()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#upper"><code>str.upper()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#count"><code>str.count()</code></a></li>
+        <li><a data-python-ref href="../../python/functions/reference.html#index"><code>str.index()</code></a></li>
+      </ul>
+    </div>
+    <div class="function-group">
+      <h2>표준 라이브러리 함수</h2>
+      <p>모듈에서 가져와 사용합니다.</p>
+      <ul>
+        <li><a data-python-ref href="../../python/functions/reference.html#isqrt"><code>math.isqrt()</code></a></li>
+      </ul>
+    </div>
+  </div>
+  <p id="function-search-status" role="status" hidden></p>
+</aside>
+<p><a data-python-ref href="../../python/functions/reference.html#number-block">숫자 블록 응용 예제</a></p>
+    </section>
+  </div>
+</div>
 </main>
+<script src="../../python/reference.js?v=2"></script>
 <script src="../../../../feedback.js" defer></script>
 <script>
-const criteriaProfiles={
- structure:['저장 구조와 핵심 개념을 설명','주요 연산을 예제로 추적','연산별 시간·공간 복잡도를 비교','직접 구현하거나 표준 구현을 올바르게 사용','적합한 문제 상황을 판단'],
- algorithm:['적용 조건과 핵심 아이디어를 설명','작은 예제를 손으로 추적','시간·공간 복잡도를 계산','대표 문제를 직접 구현','경계 조건과 반례를 확인'],
- complexity:['표기와 측정 대상의 의미를 설명','간단한 코드의 복잡도를 계산','입력 크기와 실행 가능성을 연결','최악·평균 조건과 생략 가능한 항을 구분','분석 결과로 적절한 알고리즘을 선택'],
- math:['정의와 성질을 설명','작은 수로 계산 과정을 확인','필요한 연산의 복잡도를 계산','대표 절차를 직접 구현','적용 조건과 경계값을 판단'],
- reasoning:['핵심 개념과 목적을 설명','예제 또는 반례로 판단 과정을 보임','문제 풀이에 적용','결론이 성립하는 조건을 확인','비슷한 개념과 차이 또는 한계를 설명']
-};
 const typeLabels={structure:'자료구조',algorithm:'알고리즘',foundation:'공통 기초'};
 const topics=[
  {id:'array',type:'structure',priority:'필수',title:'배열',scope:'정적·동적·2차원 배열 · 격자 탐색'},
@@ -116,57 +251,174 @@ const topics=[
  {id:'input-size',type:'foundation',priority:'필수',title:'입력 크기에 따른 알고리즘 선택',scope:'제한에서 가능한 복잡도 역산'},
  {id:'correctness',type:'foundation',priority:'권장',title:'알고리즘 정확성 검증',scope:'불변식·귀납·반례'}
 ];
-const complexityTopics=new Set(['time-complexity','space-complexity','asymptotic','operation-complexity','input-size']);
-const mathTopics=new Set(['divisor-prime','sieve','euclidean']);
-const reasoningTopics=new Set(['iteration-recursion','correctness']);
-function criteriaFor(topic){if(complexityTopics.has(topic.id))return criteriaProfiles.complexity;if(mathTopics.has(topic.id))return criteriaProfiles.math;if(reasoningTopics.has(topic.id))return criteriaProfiles.reasoning;return criteriaProfiles[topic.type]||criteriaProfiles.algorithm}
-const stages=[
- {id:'foundation',number:'01',tone:'core',title:'기반 도구',description:'복잡도를 읽고 기본 자료구조를 직접 다루는 순서',topics:['time-complexity','space-complexity','asymptotic','input-size','operation-complexity','array','linked-list','stack','queue','deque']},
- {id:'problem-solving',number:'02',tone:'core',title:'핵심 문제 해결',description:'구현·재귀·탐색 설계에서 동적 계획법까지 이어지는 흐름',topics:['implementation','string-processing','iteration-recursion','recursion','brute-force','backtracking','sorting','greedy','dynamic-programming']},
- {id:'efficiency',number:'03',tone:'extended',title:'탐색과 효율',description:'수학·탐색·구간 처리로 풀이 비용을 낮추는 단계',topics:['divisor-prime','sieve','euclidean','binary-search','parametric-search','hash-table','heap','two-pointer','sliding-window','prefix-sum','divide-conquer']},
- {id:'graph',number:'04',tone:'extended',title:'그래프와 경로',description:'그래프 표현을 먼저 익힌 뒤 순회·경로·순서를 계산하는 단계',topics:['graph','bfs','dfs','tree','binary-search-tree','union-find','topological-sort','mst','dijkstra','bellman-ford','floyd-warshall']},
- {id:'advanced',number:'05',tone:'advanced',title:'고급 도구',description:'필요한 문제를 만났을 때 확장하는 후속·심화 단계',topics:['balanced-bst','trie','segment-tree','fenwick-tree','lis','bitmask','line-sweep','coordinate-compression','kmp','lca','bipartite-matching','zero-one-bfs','monotonic','difference-array','correctness']}
-];
-const orderByTopic=new Map(stages.flatMap(stage=>stage.topics).map((id,index)=>[id,index]));
-const priorityOrder=['필수','권장','심화'];
-topics.sort((left,right)=>priorityOrder.indexOf(left.priority)-priorityOrder.indexOf(right.priority)||orderByTopic.get(left.id)-orderByTopic.get(right.id));
-const priorityGroups=[
- {priority:'필수',id:'required',tone:'core',title:'필수',description:'먼저 익힐 핵심 개념'},
- {priority:'권장',id:'recommended',tone:'extended',title:'권장',description:'핵심을 익힌 뒤 확장할 개념'},
- {priority:'심화',id:'advanced',tone:'advanced',title:'심화',description:'필요한 문제를 만났을 때 깊게 볼 개념'}
-];
-const topicGroups=[
- {id:'foundations',label:'공통 기초',description:'복잡도·선택·검증',topics:['time-complexity','space-complexity','asymptotic','input-size','operation-complexity','iteration-recursion','correctness']},
- {id:'structures',label:'기본 자료구조',description:'데이터를 담는 방식',topics:['array','linked-list','stack','queue','deque','hash-table','heap']},
- {id:'problem-solving',label:'문제 해결 방식',description:'탐색 공간과 상태 설계',topics:['implementation','string-processing','recursion','brute-force','backtracking','greedy','divide-conquer','dynamic-programming','bitmask']},
- {id:'search-range',label:'탐색·정렬·구간',description:'범위를 빠르게 처리',topics:['sorting','binary-search','parametric-search','two-pointer','sliding-window','prefix-sum','lis','line-sweep','coordinate-compression','monotonic','difference-array']},
- {id:'math',label:'수학',description:'약수·소수·최대공약수',topics:['divisor-prime','sieve','euclidean']},
- {id:'graph-tree',label:'트리·그래프',description:'관계·경로·연결',topics:['tree','binary-search-tree','balanced-bst','graph','union-find','bfs','dfs','topological-sort','mst','dijkstra','bellman-ford','floyd-warshall','lca','zero-one-bfs','bipartite-matching']},
- {id:'advanced-tools',label:'고급 구조·문자열',description:'필요할 때 확장',topics:['trie','segment-tree','fenwick-tree','kmp']}
-];
-const numberBlock={title:'숫자 블록',platform:'프로그래머스 · 12923',problem:'https://school.programmers.co.kr/learn/courses/30/lessons/12923',solution:'../../reasoning/number-block/index.html'};
-topics.find(topic=>topic.id==='divisor-prime').problems=[{...numberBlock,relation:'주 학습 항목'}];
-topics.find(topic=>topic.id==='time-complexity').problems=[{...numberBlock,relation:'함께 확인'}];
-topics.find(topic=>topic.id==='input-size').problems=[{...numberBlock,relation:'함께 확인'}];
-function renderTopicMap(){const groups=document.getElementById('topic-map-groups');groups.innerHTML=topicGroups.map(group=>`<section class="map-row" aria-labelledby="map-${group.id}"><div class="map-label"><small>${group.description}</small><strong id="map-${group.id}">${group.label}</strong></div><div class="map-chips">${group.topics.map(id=>{const topic=topics.find(candidate=>candidate.id===id);return `<button type="button" class="map-chip ${priorityClass(topic.priority)} ${topic.problems?.length?'has-problem':''}" data-topic-jump="${topic.id}">${topic.title}</button>`}).join('')}</div></section>`).join('');groups.addEventListener('click',event=>{const button=event.target.closest('[data-topic-jump]');if(button)revealTopic(button.dataset.topicJump)})}
-function collectProblems(){const catalog=new Map();topics.forEach(topic=>topic.problems?.forEach(problem=>{const key=problem.problem;const entry=catalog.get(key)||{...problem,topics:[]};if(!entry.topics.some(link=>link.id===topic.id))entry.topics.push({id:topic.id,title:topic.title,relation:problem.relation});catalog.set(key,entry)}));return [...catalog.values()]}
-const problemCatalog=collectProblems();
-function renderProblemLibrary(){const list=document.getElementById('problem-list');list.innerHTML=problemCatalog.map(problem=>{const topicText=problem.topics.map(topic=>topic.title).join(' ');return `<article class="problem-card" data-problem-search="${problem.title} ${problem.platform} ${topicText}"><div><small>${problem.platform}</small><h3>${problem.title}</h3><div class="problem-tags" aria-label="연결된 학습 항목">${problem.topics.map(topic=>`<button type="button" class="${topic.relation==='주 학습 항목'?'primary':''}" data-problem-topic="${topic.id}">${topic.title}</button>`).join('')}</div></div><div class="problem-actions"><a href="${problem.problem}" target="_blank" rel="noreferrer">문제 원문</a><a href="${problem.solution}">풀이 기록</a></div></article>`}).join('');const search=document.getElementById('problem-search');const apply=()=>{const query=search.value.trim().toLocaleLowerCase();let visible=0;list.querySelectorAll('.problem-card').forEach(card=>{card.hidden=!!query&&!card.dataset.problemSearch.toLocaleLowerCase().includes(query);if(!card.hidden)visible++});document.getElementById('problem-count').textContent=`${visible}/${problemCatalog.length}개 문제`;document.getElementById('problem-empty').hidden=visible>0};search.addEventListener('input',apply);list.addEventListener('click',event=>{const button=event.target.closest('[data-problem-topic]');if(button)revealTopic(button.dataset.problemTopic)});apply()}
-let activeFilter='all';let activePriority='all';
-function priorityClass(priority){return priority==='필수'?'required':priority==='심화'?'advanced':''}
-function render(){const list=document.getElementById('topic-list');list.innerHTML=topics.map((topic,index)=>{const topicCriteria=criteriaFor(topic);const problemHtml=topic.problems?.length?topic.problems.map(problem=>`<article class="resource-card"><small>${problem.relation} · ${problem.platform}</small><strong>${problem.title}</strong><div class="resource-links"><a href="${problem.problem}" target="_blank" rel="noreferrer">문제 열기</a><a href="${problem.solution}">풀이 기록</a></div></article>`).join(''):'<p class="empty-resource">아직 연결된 문제·풀이가 없습니다.</p>';return `<details class="topic-item" id="topic-${topic.id}" data-id="${topic.id}" data-type="${topic.type}" data-priority="${topic.priority}" data-search="${topic.title} ${topic.scope} ${typeLabels[topic.type]}"><summary><span class="seq">${String(index+1).padStart(2,'0')}</span><span class="type-badge">${typeLabels[topic.type]}</span><span class="topic-name"><strong>${topic.title}</strong><span>${topic.scope}</span></span><span class="priority ${priorityClass(topic.priority)}">${topic.priority}</span></summary><div class="topic-body"><section class="criteria"><h3>정리할 때 확인할 것</h3><p class="criteria-intro">이 개념을 학습 자료로 남길 때 확인합니다.</p><div class="criteria-grid">${topicCriteria.map(label=>`<div class="criterion"><span>${label}</span></div>`).join('')}</div></section><section class="resources"><h3>이론 노트 · 문제 풀이</h3><p class="resources-intro">학습 자료와 프로그래머스 문제, 풀이 기록을 이 주제에 연결합니다.</p><div class="resource-list">${problemHtml}</div></section></div></details>`}).join('');insertPriorityMarkers();applyFilters();const requested=new URLSearchParams(location.search).get('topic')||location.hash.replace('#topic-','');const target=document.getElementById(`topic-${requested}`);if(target)target.open=true}
-function insertPriorityMarkers(){priorityGroups.forEach((group,index)=>{const first=topics.find(topic=>topic.priority===group.priority);const item=first&&document.getElementById(`topic-${first.id}`);if(item)item.insertAdjacentHTML('beforebegin',`<div class="phase-marker" id="priority-${group.id}" data-priority-marker="${group.priority}" data-tone="${group.tone}"><b>${String(index+1).padStart(2,'0')}</b><strong>${group.title}</strong><span>${group.description}</span></div>`)})}
-function applyFilters(){const query=document.getElementById('topic-search').value.trim().toLocaleLowerCase();let visible=0;document.querySelectorAll('.topic-item').forEach(item=>{const matchesType=activeFilter==='all'||item.dataset.type===activeFilter;const matchesPriority=activePriority==='all'||item.dataset.priority===activePriority;const matchesQuery=!query||item.dataset.search.toLocaleLowerCase().includes(query);item.hidden=!(matchesType&&matchesPriority&&matchesQuery);if(!item.hidden)visible++});priorityGroups.forEach(group=>{const marker=document.querySelector(`[data-priority-marker="${group.priority}"]`);if(marker)marker.hidden=![...document.querySelectorAll(`.topic-item[data-priority="${group.priority}"]`)].some(item=>!item.hidden)});document.getElementById('empty').hidden=visible>0}
-function clearTopicFilters(){document.querySelector('[data-filter="all"]')?.click();document.getElementById('priority-filter').value='all';activePriority='all';document.getElementById('topic-search').value='';applyFilters()}
-function revealTopic(id){clearTopicFilters();const item=document.getElementById(`topic-${id}`);if(item){item.open=true;item.scrollIntoView({behavior:'smooth',block:'start'})}}
-document.getElementById('topic-search').addEventListener('input',applyFilters);
-document.getElementById('priority-filter').addEventListener('change',event=>{activePriority=event.target.value;applyFilters()});
-document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{activeFilter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(candidate=>candidate.setAttribute('aria-pressed',String(candidate===button)));applyFilters()}));
-document.querySelectorAll('[data-hub-filter]').forEach(button=>button.addEventListener('click',()=>{document.querySelector(`[data-filter="${button.dataset.hubFilter}"]`)?.click();document.querySelector('.toolbar')?.scrollIntoView({behavior:'smooth',block:'start'})}));
-document.querySelectorAll('[data-problem-list]').forEach(button=>button.addEventListener('click',()=>document.getElementById('problem-library')?.scrollIntoView({behavior:'smooth',block:'start'})));
-document.querySelectorAll('[data-stage-jump]').forEach(button=>button.addEventListener('click',()=>{clearTopicFilters();const stage=stages.find(candidate=>candidate.id===button.dataset.stageJump);const target=stage&&document.getElementById(`topic-${stage.topics[0]}`);target?.scrollIntoView({behavior:'smooth',block:'start'})}));
-let printOpen=[];addEventListener('beforeprint',()=>{const details=[...document.querySelectorAll('.topic-item,.audit')];printOpen=details.filter(item=>item.open);details.forEach(item=>item.open=true)});addEventListener('afterprint',()=>{document.querySelectorAll('.topic-item,.audit').forEach(item=>item.open=printOpen.includes(item))});
-renderTopicMap();renderProblemLibrary();render();
+
+const problems = [{
+  title: '숫자 블록',
+  platform: '프로그래머스',
+  difficulty: 2,
+  original: 'https://school.programmers.co.kr/learn/courses/30/lessons/12923',
+  solution: '../../reasoning/number-block/index.html',
+  concepts: ['divisor-prime', 'time-complexity', 'input-size']
+}];
+
+const storageKey = 'traceback-algorithm-completed';
+const storageMessage = document.getElementById('storage-message');
+let completed = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  if (Array.isArray(saved)) completed = new Set(saved.filter(id => topics.some(topic => topic.id === id)));
+} catch {
+  storageMessage.hidden = false;
+}
+
+const topicList = document.getElementById('topic-list');
+const topicSearch = document.getElementById('topic-search');
+const kind = document.getElementById('kind');
+const status = document.getElementById('status');
+const priority = document.getElementById('priority');
+const priorities = ['필수', '권장', '심화'];
+
+function renderTopics() {
+  const query = topicSearch.value.trim().toLowerCase();
+  const visible = topics.filter(topic => {
+    const done = completed.has(topic.id);
+    return (kind.value === 'all' || kind.value === topic.type) &&
+      (status.value === 'all' || done === (status.value === 'done')) &&
+      (priority.value === 'all' || priority.value === topic.priority) &&
+      `${topic.title} ${topic.scope}`.toLowerCase().includes(query);
+  });
+  document.getElementById('progress').textContent = `학습 완료 ${completed.size} / ${topics.length} · 표시 ${visible.length}개`;
+  const groups = priorities.map(label => {
+    const group = visible.filter(topic => topic.priority === label);
+    if (!group.length) return '';
+    const done = group.filter(topic => completed.has(topic.id)).length;
+    return `
+      <section class="priority-group">
+        <h2>${label} <small>완료 ${done} / ${group.length}</small></h2>
+        <div class="concept-list">${group.map(topic => `
+          <article class="concept-row" id="topic-${topic.id}">
+            <div><strong>${topic.title}</strong><small>${typeLabels[topic.type]} · ${topic.scope}</small></div>
+            <label><input type="checkbox" data-topic="${topic.id}" ${completed.has(topic.id) ? 'checked' : ''} aria-label="${topic.title} 학습 완료">완료</label>
+          </article>`).join('')}</div>
+      </section>`;
+  });
+  topicList.innerHTML = groups.join('') || '<p>조건에 맞는 개념이 없습니다.</p>';
+}
+
+topicSearch.addEventListener('input', renderTopics);
+kind.addEventListener('change', renderTopics);
+status.addEventListener('change', renderTopics);
+priority.addEventListener('change', renderTopics);
+topicList.addEventListener('change', event => {
+  const checkbox = event.target;
+  const id = checkbox.dataset.topic;
+  if (!id) return;
+  if (checkbox.checked) completed.add(id);
+  else completed.delete(id);
+  try {
+    localStorage.setItem(storageKey, JSON.stringify([...completed]));
+  } catch {
+    storageMessage.hidden = false;
+  }
+  renderTopics();
+  topicList.querySelector(`[data-topic="${id}"]`)?.focus({preventScroll: true});
+});
+
+const topicById = new Map(topics.map(topic => [topic.id, topic]));
+const difficulty = document.getElementById('difficulty');
+const problemSearch = document.getElementById('problem-search');
+const levels = [...new Set(problems.map(problem => problem.difficulty))].sort((a,b) => a-b);
+levels.forEach(level => difficulty.add(new Option(`Lv. ${level}`, String(level))));
+function renderProblems() {
+  const query = problemSearch.value.trim().toLowerCase();
+  const visible = problems.filter(problem =>
+    (difficulty.value === 'all' || Number(difficulty.value) === problem.difficulty) &&
+    `${problem.title} ${problem.platform} ${problem.concepts.map(id => topicById.get(id).title).join(' ')}`.toLowerCase().includes(query)
+  ).sort((a,b) => a.difficulty-b.difficulty);
+  document.getElementById('problem-list').innerHTML = visible.map(problem => `
+    <article class="problem-card">
+      <small>${problem.platform} · Lv. ${problem.difficulty}</small>
+      <h3>${problem.title}</h3>
+      <p>${problem.concepts.map(id => `<a href="#topic-${id}">${topicById.get(id).title}</a>`).join(' ')}</p>
+      <a href="${problem.original}">문제 원문</a><a href="${problem.solution}">풀이 보기</a>
+    </article>`).join('');
+  document.getElementById('problem-empty').hidden = visible.length > 0;
+}
+difficulty.addEventListener('change', renderProblems);
+problemSearch.addEventListener('input', renderProblems);
+
+function showView() {
+  const view = {
+    '#problem-library': 'problems',
+    '#python-reference': 'functions',
+  }[location.hash] || 'concepts';
+  document.getElementById('concepts').hidden = view !== 'concepts';
+  document.getElementById('problem-library').hidden = view !== 'problems';
+  document.getElementById('python-reference').hidden = view !== 'functions';
+  document.querySelectorAll('[data-view]').forEach(link => {
+    if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  const linkedTopic = location.hash.startsWith('#topic-') ? location.hash.slice(7) : '';
+  const topic = linkedTopic || new URLSearchParams(location.search).get('topic');
+  if (view === 'concepts' && location.hash !== '#topic-list' && topicById.has(topic)) {
+    topicSearch.value = '';
+    kind.value = 'all';
+    status.value = 'all';
+    priority.value = 'all';
+    renderTopics();
+    document.getElementById(`topic-${topic}`).scrollIntoView({block: 'nearest'});
+  }
+}
+document.querySelector('.view-nav').addEventListener('click', event => {
+  const link = event.target.closest('[data-view]');
+  if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  history.pushState(null, '', link.hash);
+  showView();
+});
+window.addEventListener('hashchange', showView);
+renderTopics();
+renderProblems();
+showView();
+const lookup = document.getElementById('function-query');
+const groups = [...document.querySelectorAll('.function-group')];
+const entries = groups.flatMap(group => [...group.querySelectorAll('li')]);
+const resultStatus = document.getElementById('function-search-status');
+function normalizeName(value) {
+  return value.trim().toLowerCase().replace(/\(\s*\)$/, '');
+}
+function updateFunctionIndex() {
+  const query = normalizeName(lookup.value);
+  const matches = entries.filter(entry => {
+    const match = normalizeName(entry.textContent).includes(query);
+    entry.hidden = !match;
+    return match;
+  });
+  groups.forEach(group => {
+    group.hidden = !group.querySelector('li:not([hidden])');
+  });
+  resultStatus.hidden = !query;
+  resultStatus.textContent = matches.length ? `검색 결과 ${matches.length}개` : '일치하는 함수·메서드가 없습니다.';
+  return matches;
+}
+lookup.addEventListener('input', updateFunctionIndex);
+document.getElementById('function-search').addEventListener('submit', event => {
+  event.preventDefault();
+  const matches = updateFunctionIndex();
+  const query = normalizeName(lookup.value);
+  if (!query) return;
+  const exact = matches.find(entry => normalizeName(entry.textContent) === query);
+  // 같은 설명으로 이어지는 타입별 메서드는 Enter로 그 설명을 열 수 있다.
+  const destinations = new Set(matches.map(entry => entry.querySelector('a').hash));
+  const selected = exact || (destinations.size === 1 ? matches[0] : null);
+  selected?.querySelector('a').click();
+});
+const linkedFunction = new URLSearchParams(location.search).get('function');
+if (location.hash === '#python-reference' && linkedFunction) {
+  [...document.querySelectorAll('#python-reference [data-python-ref]')]
+    .find(link => link.hash.slice(1) === linkedFunction)?.click();
+}
 </script>
 </body>
 </html>
