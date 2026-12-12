@@ -53,10 +53,13 @@ a{color:#176747;text-underline-offset:3px}
   .view-nav{flex-wrap:wrap}
   .view-nav a,.view-nav button{padding:.45rem .5rem;font-size:.85rem}
 }
+.print-heading{display:none}
 @media print{
-  .view-nav,.controls,#python-reference{display:none!important}
+  .view-nav,.controls,#function-search,#function-search-status{display:none!important}
+  .print-heading,.workspace section[hidden],.function-group[hidden]{display:block!important}
+  .function-group li[hidden]{display:list-item!important}
+  .function-group{break-inside:avoid}
   .workspace{display:block;min-height:0}
-  .workspace section[hidden]:not(#python-reference){display:block!important}
   .problem-list{margin-bottom:1rem}
 }
 </style>
@@ -93,6 +96,7 @@ a{color:#176747;text-underline-offset:3px}
       <p class="progress" id="problem-empty" role="status" hidden>조건에 맞는 문제가 없습니다.</p>
     </section>
     <section id="python-reference" aria-label="Python 함수·메서드" hidden>
+<h2 class="print-heading">Python 함수·메서드</h2>
 <aside class="function-index" aria-label="함수 색인">
   <form id="function-search">
     <label for="function-query">함수·메서드 찾기</label>
