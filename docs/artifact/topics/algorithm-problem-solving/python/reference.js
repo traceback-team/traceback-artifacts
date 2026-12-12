@@ -6,19 +6,44 @@ document.addEventListener('click', event => {
   const dialog = document.createElement('dialog');
   if (!dialog.showModal) return;
   event.preventDefault();
+
   const url = new URL(link.href);
   url.searchParams.set('view', 'reference');
-  const frame = document.createElement('iframe');
-  frame.src = url.href;
-  frame.title = link.textContent + ' 설명과 예제';
-  frame.style.cssText = 'display:block;width:100%;height:min(65vh,30rem);border:0';
-  dialog.setAttribute('aria-label', frame.title);
-  dialog.style.cssText = 'width:min(40rem,85vw);border:1px solid #87998c;border-radius:12px;padding:12px';
+  dialog.className = 'python-dialog';
+  dialog.setAttribute('aria-labelledby', 'python-dialog-title');
+
+  const header = document.createElement('div');
+  header.className = 'python-dialog-header';
+  const title = document.createElement('h2');
+  title.id = 'python-dialog-title';
+  title.className = 'python-dialog-title';
+  title.textContent = link.textContent.trim();
   const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'python-dialog-close';
   close.textContent = '닫기';
   close.onclick = () => dialog.close();
-  dialog.addEventListener('close', () => dialog.remove(), {once:true});
-  dialog.append(close, frame);
+  header.append(title, close);
+
+  const frame = document.createElement('iframe');
+  frame.className = 'python-dialog-frame';
+  frame.title = title.textContent + ' 설명과 예제';
+  frame.src = url.href;
+  let sizeObserver;
+  frame.addEventListener('load', () => {
+    const content = frame.contentDocument?.querySelector('main');
+    if (!content) return;
+    sizeObserver = new ResizeObserver(() => {
+      frame.style.setProperty('--reference-height', Math.ceil(content.getBoundingClientRect().height) + 'px');
+    });
+    sizeObserver.observe(content);
+  }, {once: true});
+  dialog.addEventListener('close', () => {
+    sizeObserver?.disconnect();
+    dialog.remove();
+    link.focus({preventScroll: true});
+  }, {once: true});
+  dialog.append(header, frame);
   document.body.append(dialog);
   dialog.showModal();
 });
