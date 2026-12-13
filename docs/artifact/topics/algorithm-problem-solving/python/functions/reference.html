@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python 함수·메서드 설명과 예제</title>
+<link rel="stylesheet" href="guide.css?v=8">
+<link rel="stylesheet" href="../reference.css?v=3">
+<script>
+if (new URLSearchParams(location.search).get('view') === 'reference' && location.hash) {
+  document.documentElement.classList.add('reference');
+}
+</script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">함수 색인</a><button type="button" onclick="window.print()">PDF 저장</button></nav>
+<h1>Python 함수·메서드 설명과 예제</h1>
+<section id="input"><h2>input()</h2><p>내장 함수 <code>input()</code>은 표준 입력에서 한 줄을 읽고 끝의 줄바꿈을 제거한 문자열(str)을 돌려줍니다. 숫자로 계산하려면 변환이 필요합니다.</p><small>실행 예제 · 3을 입력</small><pre>line = input()
+print(line + line)       # 33
+print(int(line) * 2)     # 6</pre></section>
+<section id="split"><h2>str.split()</h2><p><code>split()</code>은 문자열 객체에 속한 메서드입니다. 점 왼쪽의 문자열을 나누고 조각들을 문자열 리스트로 돌려줍니다. 구분자를 생략하면 연속된 공백이나 탭을 하나의 경계로 처리합니다.</p><small>실행 예제 · 마지막 줄에서 3 5를 입력</small><pre>print("abc def ghi".split())  # ['abc', 'def', 'ghi']
+print("3,,5".split(","))      # ['3', '', '5']
+print(input().split())        # ['3', '5']</pre></section>
+<section id="map"><h2>map()</h2><p><code>map(int, 조각들)</code>은 다음 값을 꺼낼 때마다 조각 하나에 <code>int</code>를 적용하는 이터레이터를 만듭니다. 첫 인자에는 호출할 함수 자체를 전달합니다.</p><small>실행 예제</small><pre>numbers = map(int, "3 5".split())
+print(next(numbers))   # 3
+print(list(numbers))   # [5]
+print(list(numbers))   # []</pre></section>
+<section id="tuple"><h2>list(), tuple(), set()</h2><p><strong>이터러블(iterable)</strong>은 문자열이나 리스트처럼 값을 차례로 꺼낼 수 있는 객체입니다. <code>iter()</code>로 얻는 <strong>이터레이터(iterator)</strong>는 다음 위치를 기억하며 <code>next()</code>로 전진합니다. 리스트에서는 새 이터레이터로 처음부터 읽을 수 있고, map 객체는 그 자체가 이터레이터여서 한 번 소비한 값은 지나갑니다.</p><p><code>list()</code>는 순서와 중복을 유지하며 원소를 바꿀 수 있습니다. <code>tuple()</code>은 순서를 유지하고 원소를 교체할 수 없어 좌표를 묶기에 좋습니다. <code>set()</code>은 중복을 제거하며 위치나 순서를 보장하지 않습니다.</p><small>실행 예제</small><pre>values = [3, 5, 3]
+cursor = iter(values)
+print(next(cursor), next(cursor))  # 3 5
+print(list(values))                # [3, 5, 3]
+print(tuple(values))               # (3, 5, 3)
+print(len(set(values)))            # 2</pre></section>
+<section id="print"><h2>print()</h2><p>내장 함수 이름은 소문자 <code>print</code>입니다. <code>*pos</code>는 좌표의 원소를 개별 인자로 펼칩니다. <code>sep</code>은 인자 사이에 넣을 문자열(기본 공백), <code>end</code>는 마지막에 붙일 문자열(기본 줄바꿈)입니다.</p><small>응용 예제 · 3 5를 입력</small><pre>pos = tuple(map(int, input().split()))
+print(pos)                       # (3, 5)
+print(*pos)                      # 3 5
+print(*pos, sep=", ", end=" ")
+print("도착")                    # 3, 5 도착</pre><p class="lookup">이 풀이에 쓰인 기능 다시 보기 · <a data-python-ref href="reference.html#split">split()</a> · <a data-python-ref href="reference.html#map">map()</a> · <a data-python-ref href="reference.html#tuple">tuple()</a></p></section>
+<section id="ord"><h2>ord(), chr()</h2><p><code>ord()</code>는 문자 하나의 유니코드 코드 포인트를 정수로 돌려줍니다. <code>chr()</code>는 코드 포인트를 문자로 바꿉니다. 영문 대문자는 코드 값이 연속이어서 거리와 다음 열을 계산할 수 있습니다.</p><small>응용 예제</small><pre>start, goal = "A C".split()
+distance = ord(goal) - ord(start)
+print(distance)                   # 2
+print(chr(ord(start) + 1))        # B</pre></section>
+<section id="sorted"><h2>sorted()</h2>
+<p>이터러블의 원소를 정렬해 새 리스트로 돌려주는 내장 함수입니다. 기본 정렬을 사용하려면 원소끼리 순서를 비교할 수 있어야 합니다.</p>
+<small>실행 예제 · 튜플과 문자열 정렬</small>
+<pre>print(sorted((5, 3, 3)))  # [3, 3, 5]
+print(sorted("cab"))      # ['a', 'b', 'c']</pre></section>
+<section id="len"><h2>len()</h2>
+<p>객체가 제공하는 길이를 반환하는 내장 함수입니다. 리스트·튜플·문자열은 길이를 제공하고, <code>map()</code>이 만든 이터레이터는 길이를 제공하지 않습니다.</p>
+<small>실행 예제 · 문자열 길이와 변환 결과 개수</small>
+<pre>print(len("abc"))                    # 3
+numbers = list(map(int, ["3", "5"]))
+print(len(numbers))                  # 2</pre></section>
+<section id="range"><h2>range()</h2>
+<p><code>range(begin, end + 1)</code>은 <code>begin</code>부터 <code>end</code>까지의 위치를 제공합니다. <code>range()</code>의 두 번째 인자는 범위에서 빠지므로 마지막 위치까지 처리하려면 1을 더합니다.</p>
+<small>실행 예제 · 위치 3부터 5까지 방문하기</small>
+<pre>for position in range(3, 5 + 1):
+    print(position)  # 줄마다 3, 4, 5</pre></section>
+<section id="isqrt"><h2>math.isqrt()</h2>
+<p><code>math.isqrt(n)</code>은 0 이상인 정수의 제곱근을 내림한 정수를 구합니다. 약수 쌍에서 작은 쪽은 이 값 이하입니다. 16처럼 완전제곱수인 경우 제곱근 자체도 후보입니다.</p>
+<small>실행 예제 · 완전제곱수와 그다음 수</small>
+<pre>from math import isqrt
+
+print(isqrt(16))  # 4
+print(isqrt(17))  # 4</pre></section>
+<section id="append"><h2>list.append()</h2>
+<p><code>append()</code>는 리스트 객체의 끝에 원소 하나를 추가합니다. 숫자 블록 풀이에서는 위치별 블록 번호를 구할 때마다 <code>answer</code>에 추가합니다.</p>
+<small>실행 예제 · 위치 1과 2의 블록 번호 담기</small>
+<pre>answer = []
+answer.append(0)
+answer.append(1)
+print(answer)  # [0, 1]</pre></section>
+<section id="replace"><h2>str.replace()</h2>
+<p><code>문자열.replace(찾을_문자열, 바꿀_문자열, 횟수)</code>는 일치하는 부분을 바꾼 문자열을 반환합니다. 횟수를 생략하면 모두 바꾸고, 횟수를 지정하면 왼쪽부터 그만큼만 바꿉니다. 원본 문자열은 그대로입니다.</p>
+<small>실행 예제 · 전체 치환, 첫 번째만 치환, 구분자 제거</small>
+<pre>s = "a-b-c"
+print(s.replace("-", " "))     # a b c
+print(s.replace("-", " ", 1))  # a b-c
+print(s.replace("-", ""))      # abc
+print(s)                       # a-b-c</pre></section>
+<section id="upper"><h2>str.upper()</h2>
+<p>문자열의 대소문자 구분이 있는 문자를 대문자로 바꾼 문자열을 반환합니다. 원본 문자열은 그대로입니다.</p>
+<small>실행 예제 · 같은 대소문자 기준으로 비교하기</small>
+<pre>answer = "yes"
+print(answer.upper())             # YES
+print(answer.upper() == "YES")    # True
+print(answer)                     # yes</pre></section>
+<section id="count"><h2>count()</h2>
+<p><code>list.count()</code>와 <code>tuple.count()</code>는 값이 같은 원소의 개수를 셉니다. <code>str.count()</code>는 겹치지 않는 부분 문자열의 개수를 셉니다. 찾는 값이 없으면 <code>0</code>을 반환합니다.</p>
+<small>실행 예제 · 원소와 부분 문자열 세기</small>
+<pre>print([3, 5, 3].count(3))   # 2
+print((3, 5, 3).count(5))   # 1
+print("aaaa".count("aa"))   # 2</pre></section>
+<section id="index"><h2>index()</h2>
+<p><code>list.index()</code>와 <code>tuple.index()</code>는 값이 같은 첫 원소의 위치를, <code>str.index()</code>는 첫 부분 문자열의 시작 위치를 반환합니다. 위치는 0부터 세며, 찾는 값이 없으면 <code>ValueError</code>가 발생합니다. 문자열에서 없을 때 <code>-1</code>이 필요하면 <code>str.find()</code>를 사용할 수 있습니다.</p>
+<small>실행 예제 · 첫 일치 위치 찾기</small>
+<pre>print([3, 5, 3].index(3))   # 0
+print((3, 5, 3).index(5))   # 1
+print("banana".index("na")) # 2
+print("banana".find("x"))   # -1</pre></section>
+<section id="number-block"><h2>숫자 블록 · 세 기능을 함께 쓰기</h2>
+<p><code>math.isqrt(n)</code>은 0 이상인 정수의 제곱근을 내림한 정수를 구합니다. 약수는 짝을 이루므로 작은 쪽은 이 값까지만 검사하면 됩니다. 내장 함수 <code>range(a, b)</code>는 a부터 b 직전까지의 정수를 차례로 제공합니다.</p>
+<small>실행 예제 · 16의 작은 약수 모으기</small>
+<pre>from math import isqrt
+
+divisors = []
+for d in range(2, isqrt(16) + 1):
+    if 16 % d == 0:
+        divisors.append(d)
+print(divisors)  # [2, 4]</pre>
+<p>16의 제곱근인 4까지 검사하려고 끝값에 1을 더합니다. <code>[]</code>는 빈 리스트를 만들고, 리스트 메서드 <code>append()</code>는 그 끝에 원소 하나를 추가합니다. 숫자 블록 풀이에서도 같은 방식으로 위치별 정답을 차례로 담습니다.</p></section>
+</main>
+<script src="../reference.js?v=2"></script>
+</body>
+</html>

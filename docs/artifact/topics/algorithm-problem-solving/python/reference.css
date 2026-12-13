@@ -1,0 +1,51 @@
+.python-dialog {
+  box-sizing: border-box;
+  width: min(38rem, calc(100% - 2rem));
+  padding: 0;
+  overflow: hidden;
+  color: #20262d;
+  background: #fff;
+  border: 1px solid #d9dde2;
+  border-radius: 12px;
+  box-shadow: 0 18px 60px #15171b40;
+  font-family: system-ui, sans-serif;
+}
+
+.python-dialog::backdrop { background: #1a1d237a; }
+
+.python-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .8rem 1.1rem;
+  border-bottom: 1px solid #e0e3e7;
+  background: #f5f6f8;
+}
+
+.python-dialog-title { margin: 0; font: 700 1.05rem/1.4 monospace; }
+
+.python-dialog-close {
+  min-height: 44px;
+  padding: .35rem .8rem;
+  border: 1px solid #c7cdd4;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.python-dialog-close:hover { background: #eef0f3; }
+
+.python-dialog-close:focus-visible { outline: 2px solid #43566e; outline-offset: 2px; }
+
+.python-dialog-frame {
+  display: block;
+  width: 100%;
+  height: min(var(--reference-height, 22rem), 62vh);
+  height: min(var(--reference-height, 22rem), 62dvh);
+  border: 0;
+}
+
+@media print { .python-dialog { display: none; } }
