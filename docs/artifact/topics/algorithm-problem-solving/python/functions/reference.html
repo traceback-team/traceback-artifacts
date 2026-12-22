@@ -32,6 +32,20 @@ print(next(cursor), next(cursor))  # 3 5
 print(list(values))                # [3, 5, 3]
 print(tuple(values))               # (3, 5, 3)
 print(len(set(values)))            # 2</pre></section>
+<section id="dict"><h2>dict()</h2>
+<p><code>dict()</code>는 키와 값의 짝을 저장하는 딕셔너리(사전)를 만드는 내장 타입입니다. <code>scores["민수"]</code>처럼 키로 값을 찾거나 바꿉니다. 키가 중복되면 마지막 값이 저장됩니다.</p>
+<small>실행 예제 · (이름, 점수) 쌍에서 딕셔너리 만들기</small>
+<pre>scores = dict([("민수", 80), ("지우", 90), ("민수", 95)])
+print(scores["민수"])    # 95
+print(scores)            # {'민수': 95, '지우': 90}</pre>
+<p><code>dict()</code>와 <code>{}</code>는 모두 빈 딕셔너리를 만듭니다. <code>{"민수": 95}</code>처럼 처음부터 키와 값을 적을 수도 있습니다.</p>
+<small>응용 예제 · 원소별 등장 횟수 세기</small>
+<pre>counts = {}
+for item in ["A", "B", "A"]:
+    counts[item] = counts.get(item, 0) + 1
+print(counts)  # {'A': 2, 'B': 1}</pre>
+<p><code>counts.get(item, 0)</code>은 아직 없는 키에 대해 <code>0</code>을 돌려주므로 처음 나온 원소도 바로 셀 수 있습니다.</p>
+</section>
 <section id="print"><h2>print()</h2><p>내장 함수 이름은 소문자 <code>print</code>입니다. <code>*pos</code>는 좌표의 원소를 개별 인자로 펼칩니다. <code>sep</code>은 인자 사이에 넣을 문자열(기본 공백), <code>end</code>는 마지막에 붙일 문자열(기본 줄바꿈)입니다.</p><small>응용 예제 · 3 5를 입력</small><pre>pos = tuple(map(int, input().split()))
 print(pos)                       # (3, 5)
 print(*pos)                      # 3 5
@@ -46,6 +60,17 @@ print(chr(ord(start) + 1))        # B</pre></section>
 <small>실행 예제 · 튜플과 문자열 정렬</small>
 <pre>print(sorted((5, 3, 3)))  # [3, 3, 5]
 print(sorted("cab"))      # ['a', 'b', 'c']</pre></section>
+<section id="sum"><h2>sum()</h2>
+<p><code>sum(iterable, start=0)</code>은 시작값에 이터러블의 숫자를 더해 합계를 반환합니다. 빈 이터러블을 넘기면 시작값을 반환합니다.</p>
+<small>실행 예제 · 리스트 합계와 시작값</small>
+<pre>print(sum([3, 5, 7]))      # 15
+print(sum([3, 5, 7], 10))  # 25
+print(sum([]))            # 0</pre>
+<small>응용 예제 · 짝수만 더하기</small>
+<pre>numbers = [1, 2, 3, 4, 5]
+print(sum(n for n in numbers if n % 2 == 0))  # 6</pre>
+<p><code>n for n in numbers if n % 2 == 0</code>은 짝수만 하나씩 넘기는 제너레이터 표현식입니다. <code>sum()</code>은 받은 <code>2</code>와 <code>4</code>를 더합니다.</p>
+</section>
 <section id="len"><h2>len()</h2>
 <p>객체가 제공하는 길이를 반환하는 내장 함수입니다. 리스트·튜플·문자열은 길이를 제공하고, <code>map()</code>이 만든 이터레이터는 길이를 제공하지 않습니다.</p>
 <small>실행 예제 · 문자열 길이와 변환 결과 개수</small>
