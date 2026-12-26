@@ -38,7 +38,7 @@
   <section class="section" id="boundary">
     <div class="section-head"><div class="section-no">01 · BOUNDARY</div><div><h2>mongod는 의미를, WiredTiger는 bytes를 다룹니다</h2><p class="answer">저장 엔진은 주문·배송지가 무엇인지 모릅니다. key와 bytes만 저장합니다.</p></div></div>
     <div class="boundary"><article class="plane logical"><small>LOGICAL · MONGOD</small><h3>애플리케이션이 보는 구조</h3><ol><li><b>Database</b><span>architecture_lab</span></li><li><b>Collection</b><span>orders</span></li><li><b>Document</b><span>_id: 1001</span></li><li><b>Field</b><span>status: PAID</span></li></ol></article><div class="convert">Record 작업<br>→</div><article class="plane physical"><small>PHYSICAL · WIREDTIGER / OS</small><h3>저장 엔진이 보는 구조</h3><ol><li><b>Table</b><span>Record Store</span></li><li><b>Record</b><span>key + BSON</span></li><li><b>Page</b><span>B-tree node</span></li><li><b>Block</b><span>.wt file bytes</span></li></ol></article></div>
-    
+
   </section>
 
   <section class="section" id="page">

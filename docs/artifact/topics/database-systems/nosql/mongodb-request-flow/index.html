@@ -50,8 +50,8 @@
   </section>
 
   <section class="section" id="query"><div class="section-head"><div class="section-no">03 · QUERY</div><div><h2>mongod는 후보 경로 중 하나를 골라 실행합니다</h2><p>이번 조회에서는 Index를 타는 경로가 선택됐습니다. 주문 1건을 찾는 데 Key 1개와 Document 1개만 읽었습니다.</p></div></div>
-    
-    
+
+
     <h3 class="plan-question">가능한 경로와 선택된 경로</h3><div class="plan-choices" aria-label="Collection scan과 선택된 index scan 경로 비교"><div class="plan-choice"><small>대안 경로 · 적합한 Index가 없을 때</small><b>COLLSCAN</b><p>Collection의 Document를 차례로 읽으며 두 조건을 확인합니다. 데이터가 많아질수록 검사량이 커질 수 있습니다.</p><code>orders → 모든 Document 후보</code></div><div class="plan-versus">대신</div><div class="plan-choice selected"><small>Docker에서 확인한 Winning Plan</small><b>IXSCAN + FETCH</b><p><code>{ customerId: 1, status: 1 }</code> 복합 Index가 두 동등 조건을 함께 좁힙니다. 찾은 Record를 읽어 Document를 반환합니다.</p><code>customer_status → (7, "PAID")</code></div></div>
     <details class="more"><summary>조회 한 건은 mongod 안에서 어떤 순서로 처리될까?</summary><div>
 <div class="query-example" aria-label="Driver 호출이 BSON command body로 바뀌는 예시"><div class="query-input"><small>APPLICATION · DRIVER API</small><code>orders.find({ customerId: 7, status: "PAID" })</code></div><div class="query-arrow">→</div><div class="command-body"><small>DRIVER · 개념적 COMMAND BODY</small><code>{ find: "orders", filter: { customerId: 7, status: "PAID" }, $db: "architecture_lab" }</code></div></div>

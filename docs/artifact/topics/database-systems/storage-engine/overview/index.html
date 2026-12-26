@@ -58,11 +58,11 @@
 
     <article class="scene" data-index="0" aria-labelledby="scene-0-title">
       <div class="scene-shell"><header class="scene-head"><div><small>Overview · definition &amp; architecture</small><h3 id="scene-0-title">저장 계층은 SQL 처리 아래, 운영체제 위에 있습니다</h3></div><span class="scope-badge common">개념 지도</span></header>
-        
+
         <section class="engine-layer-map" aria-label="애플리케이션, DBMS의 저장 계층, 운영체제와 물리 저장소의 개념적 레이어">
           <div class="layer-stack">
             <div class="layer-map-title"><strong>개념적 위치 지도</strong><span>요청을 받는 계층과 실제 저장 자원을 한 장에 표시</span></div>
-            
+
             <svg class="engine-stack-svg" viewBox="0 0 760 800" role="img" aria-labelledby="engine-map-title engine-map-desc">
               <title id="engine-map-title">애플리케이션 요청이 DBMS의 SQL 처리 계층, 저장 접근 인터페이스, 저장 계층을 거쳐 디스크에 접근하는 구조</title>
               <desc id="engine-map-desc">App Client의 SQL 요청이 서버형 관계형 Database System 내부의 SQL 처리 계층, 저장 접근 인터페이스, 저장 계층 순서로 전달됩니다. Buffer, WAL 또는 Redo, MVCC, Lock, Transaction은 이 수직 흐름의 단계가 아니라 DBMS 내부 관련 기능입니다. 일반적인 파일 입출력은 운영체제와 파일시스템을 거쳐 디스크로 전달됩니다.</desc>
@@ -113,7 +113,7 @@
               <g transform="translate(300 744)"><path d="M0 8c0-7 36-12 80-12s80 5 80 12v22c0 7-36 12-80 12S0 37 0 30Z" fill="url(#diskFill)" stroke="#c9a9f2"/><ellipse cx="80" cy="8" rx="80" ry="12" fill="#8c6cad" stroke="#e1cdf8"/><text x="80" y="28" text-anchor="middle" class="svg-label">Disk / SSD</text></g>
             </svg>
           </div>
-          
+
         </section>
         <details class="more"><summary>Engine, Layer, Library는 어떻게 다를까?</summary><div>
 <section class="engine-primer" aria-label="Database Engine의 정의와 관련 용어 구분">
@@ -143,7 +143,7 @@
         </div>
         <div class="journey-result"><span><b>처리 결과</b> · 충돌하는 잠금이 있으면 실행 도중 기다릴 수 있고, 대기가 풀린 뒤에는 완료 정보나 오류가 사용자 앱으로 돌아갑니다.</span><span aria-hidden="true">← 응답</span></div>
 </div></details>
-        
+
         <details class="more"><summary>UPDATE가 끝나면 디스크에도 바로 저장된 걸까?</summary><div>
 <div class="write-separation"><strong>SQL 실행 완료, 커밋, 복구 로그 내구화, 데이터 Page Flush는 서로 다른 경계입니다</strong><div class="write-timeline"><div class="write-step"><small>① SQL 실행</small><b>논리적 행 변경 완료</b><p>Executor/Execution이 명령의 행 처리를 끝냅니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>② 트랜잭션 경계</small><b>Commit</b><p>Autocommit이면 문장 뒤 이어지고, 명시적 트랜잭션이면 COMMIT까지 기다립니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>③ 내구성 조건</small><b>WAL·Redo Log</b><p>동기·비동기 설정에 따라 완료 응답 전에 요구되는 영속 조건이 달라집니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>④ 물리 데이터 반영</small><b>Data File Page Flush</b><p>Dirty Page는 백그라운드 처리나 Checkpoint에서 나중에 기록될 수 있습니다.</p></div></div><p class="write-caveat">따라서 “UPDATE 실행이 끝남”, “트랜잭션이 커밋됨”, “WAL/Redo가 내구성 조건을 충족함”, “데이터 파일 Page가 기록됨”을 같은 순간으로 보면 안 됩니다. 정확한 순서와 응답 조건은 DBMS, Autocommit 여부, 내구성 설정에 따라 달라집니다.</p></div>
 </div></details>
@@ -216,7 +216,7 @@
           </details>
 
         </section>
-        
+
       </div>
     </article>
 

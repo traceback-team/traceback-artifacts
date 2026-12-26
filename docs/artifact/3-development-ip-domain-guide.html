@@ -70,11 +70,11 @@
   </section>
   <section class="section" id="choice">
     <div class="sect-head"><h2>EC2를 껐다 켜도 주소가 같도록 고정 IP를 씁니다</h2><p>버튼을 눌러 비교하세요.</p></div>
-    
+
       <div class="selector" role="group" aria-label="IP 유형 선택"><button type="button" data-ip="dynamic" aria-pressed="false">EC2 기본 공인 IP</button><button type="button" data-ip="eip" aria-pressed="true">Elastic IP (현재 선택)</button></div>
       <div class="statebox" id="ip-state" aria-live="polite"><strong>현재 우리 설정: EIP를 EC2에 연결</strong><p>EC2를 중지해도 3.34.78.140 주소는 할당 상태로 남습니다. 다시 시작해도 DNS의 A 레코드를 바꿀 필요가 없습니다.</p></div>
       <div class="compare"><div><small>실행 중 주소</small><b id="running">3.34.78.140</b></div><div><small>중지 후 재시작</small><b id="restart">같은 IP 유지</b></div><div><small>DNS 갱신</small><b id="dns-update">대개 불필요</b></div><div><small>공인 IPv4 요금</small><b id="price">중지 중에도 과금</b></div></div>
-    
+
     <details class="more"><summary>요금은 얼마인가요?</summary><div>
 <p><b>공인 IPv4 하나에 30일 약 3.60달러입니다.</b> 시간당 0.005달러로 계산한 값입니다.</p>
     <ul><li>고정 IP는 EC2를 꺼도 요금이 나갑니다.</li><li>기본 IP는 켜 둔 시간만 냅니다. 10일이면 약 1.20달러입니다.</li></ul>
