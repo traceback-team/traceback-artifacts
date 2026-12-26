@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="TRACEBACK 공개 문서와 공개 의견을 단일 저장소에서 운영하고 Claude Code로 검토하는 설정 기록">
-  <title>TRACEBACK · 문서 의견과 Claude Code 운영 지도</title>
+  <title>TRACEBACK · 의견 저장 기능의 설정 기록 (종료)</title>
 
   <link rel="stylesheet" href="styles/artifact-feedback-operations.css">
 </head>
@@ -14,8 +14,8 @@
     <div class="top"><a class="back" href="index.html">← TRACEBACK 학습 목차</a><span class="tag">문서 프로젝트 운영 · AWS 01–04와 별도</span></div>
     <header>
       <p class="eyebrow">TRACEBACK · artifact operations</p>
-      <h1>공개 문서에서 의견을 남기고,<br>Claude Code에서 수정 결정하기</h1>
-      <p class="lede">iPad에서 HTML 전체 맥락을 읽다가 위치와 의견을 적고, 나중에 Claude Code에서 그 기록을 열어 수정 여부를 결정하는 설정 지도입니다. 게시·저장 구성은 2026년 10월 8일에 확인했고, 수정 단계는 2026년 12월 26일에 Claude Code 기준으로 바꿨습니다.</p>
+      <h1>의견 저장 기능,<br>만들고 종료한 기록</h1>
+      <p class="lede">iPad로 문서를 읽다가 의견을 남기고, 나중에 Claude Code에서 수정할지 정하려고 만든 기능입니다. 정적 사이트에 저장 기능을 붙일 때 어떤 서버와 권한이 필요했는지 돌아볼 때 읽습니다.</p>
       <p class="cost"><strong>2026-12-26 종료:</strong> 의견 저장 기능은 더 이상 쓰지 않습니다. Cloudflare Worker를 삭제하고 문서의 의견 버튼과 Worker 코드를 제거했습니다. 문서는 계속 GitHub Pages로 게시합니다. 아래는 운영 당시의 구성 기록입니다.</p>
       <div class="status-line" aria-label="운영 당시 구성 핵심">
         <span>공개 읽기 · GitHub Pages</span><span>공개 의견 · 같은 GitHub 저장소</span><span>저장 권한 · oscar2272만</span><span>수정 결정 · Claude Code에서 수동</span>
@@ -174,9 +174,9 @@ if origin:
             <div class="screen" role="img" aria-label="문서 저장소 안에서 Claude Code가 사용하는 파일 구조: CLAUDE.md, .claude/skills, feedback, docs/artifact">
               <div class="screen-bar"><span>traceback-team / traceback-artifacts</span><b>구조 재현</b></div>
               <div class="screen-body"><div class="screen-title">세션이 참고하는 파일</div><div class="ui-row"><strong>CLAUDE.md</strong><span>브랜치·근거·검토 규칙</span></div><div class="ui-row"><strong>.claude/skills/</strong><span>시각 문서 작성과 학습 순서 스킬</span></div><div class="ui-row"><strong>feedback/</strong><span>읽을 의견 JSON</span></div><div class="ui-row"><strong>docs/artifact/</strong><span>수정할 HTML</span></div></div>
-              <div class="screen-caption">저장소 구성은 확인했습니다. 웹 세션에서 의견 파일을 실제로 읽는 시험은 아직 하지 않았습니다.</div>
+              <div class="screen-caption">저장소 구성은 확인했습니다. 웹 세션에서 의견 파일을 실제로 읽는 시험은 하지 않고 종료했습니다.</div>
             </div>
-            <details><summary>새 세션에서 읽을 때</summary><ol class="recipe"><li>웹에서 처음 쓴다면 <a href="https://code.claude.com/docs/en/claude-code-on-the-web">GitHub 접근 권한</a>을 먼저 연결합니다.</li><li>문서 저장소로 새 세션을 시작합니다. 로컬이라면 <code>git pull</code>로 새 의견 파일을 먼저 받습니다.</li><li><code>feedback/&lt;id&gt;.json</code>을 읽고 의견만 정리해 달라고 요청할 수 있습니다.</li><li>수정이 필요하면 대상 HTML의 변경과 PR을 따로 지시합니다.</li></ol></details>
+            <details><summary>새 세션에서 읽을 때</summary><ol class="recipe"><li>웹에서 처음 쓴다면 <a href="https://code.claude.com/docs/en/claude-code-on-the-web">GitHub 접근 권한</a>을 먼저 연결합니다.</li><li>문서 저장소로 새 세션을 시작합니다. 의견 파일은 <code>main</code>에 저장됐으므로 로컬에서는 <code>main</code>을 최신으로 받아 읽었습니다.</li><li><code>feedback/&lt;id&gt;.json</code>을 읽고 의견만 정리해 달라고 요청할 수 있습니다.</li><li>수정이 필요하면 대상 HTML의 변경과 PR을 따로 지시합니다.</li></ol></details>
           </article>
 
           <article class="step" id="s8">
@@ -232,7 +232,7 @@ if origin:
         <details><summary>Pages에 의견 버튼이 없다</summary><p><code>FEEDBACK_WORKER_ORIGIN</code> 변수, Pages workflow 성공, 공개 <code>site-config.json</code>의 revision과 origin을 순서대로 확인합니다. HTML은 계속 읽을 수 있습니다.</p></details>
         <details><summary>GitHub 로그인 뒤 양식이 안 열린다</summary><p>GitHub App callback이 Worker origin의 <code>/oauth/callback</code>과 정확히 같은지, client secret이 Worker secret에 있는지 확인합니다. 브라우저 URL에 secret을 넣지 않습니다.</p></details>
         <details><summary>의견 저장에 실패한다</summary><p>App 설치 대상이 <code>traceback-team/traceback-artifacts</code> 한 곳인지, 조직의 설치 ID와 private key가 Worker secret에 있는지 확인합니다. Worker 오류를 보고 GitHub 토큰 발급 실패와 파일 쓰기 실패를 구분합니다.</p></details>
-        <details><summary>Claude Code에서 의견 파일이 안 보인다</summary><p>세션이 <code>traceback-team/traceback-artifacts</code>를 열었는지 확인합니다. 의견 파일은 <code>main</code>에 저장되므로 로컬에서는 <code>git pull</code>을 하고, 웹에서는 새 세션을 시작합니다.</p></details>
+        <details><summary>Claude Code에서 의견 파일이 안 보인다</summary><p>세션이 <code>traceback-team/traceback-artifacts</code>를 열었는지 확인합니다. 의견 파일은 <code>main</code>에 저장됐으므로 다른 브랜치에서는 보이지 않습니다. 로컬에서는 <code>main</code>을 최신으로 받고, 웹에서는 새 세션을 시작했습니다.</p></details>
       </div>
     </section>
 
@@ -275,6 +275,6 @@ if origin:
       print.addEventListener("click", function () { window.print(); });
     }());
   </script>
-  <script src="navigation.js?v=3" defer></script>
+  <script src="navigation.js?v=4" defer></script>
 </body>
 </html>

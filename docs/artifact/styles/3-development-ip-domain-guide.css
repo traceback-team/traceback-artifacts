@@ -49,3 +49,7 @@
 .extracted-inline-3 {margin-top:10px}
 .extracted-inline-4 {margin-top:12px}
 .extracted-inline-5 {margin-top:14px}
+@media screen{html{font-size:115%}}
+.eyebrow{margin-bottom:10px!important}
+main a:not([class]){color:#0b5f8a}
+.extracted-inline-1 a{color:#0b5f8a}

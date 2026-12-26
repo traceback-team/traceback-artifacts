@@ -104,7 +104,7 @@ def render(catalog: dict) -> str:
 <body><main><header class="hero"><h1>TRACEBACK 문서</h1><nav class="jumps" aria-label="문서 영역">{"".join(jumps)}</nav></header>
 {"".join(sections)}
 <footer>GitHub Pages의 공개 문서입니다. 실제 환경 상태는 각 문서의 확인 날짜와 근거 revision을 기준으로 읽으세요.</footer></main>
-<button class="pdf" type="button" onclick="window.print()">PDF로 저장</button><script src="navigation.js?v=3" defer></script></body></html>'''
+<button class="pdf" type="button" onclick="window.print()">PDF로 저장</button><script src="navigation.js?v=4" defer></script></body></html>'''
 
 
 def main() -> None:

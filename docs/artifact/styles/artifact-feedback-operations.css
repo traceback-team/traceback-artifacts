@@ -5,4 +5,5 @@
     @media(max-width:500px){main{width:calc(100% - 26px)}.top{margin-bottom:30px}.step{padding:17px}.timeline{padding-left:21px}.step::before{left:-30px}.screen-body{padding:13px}.ui-row{align-items:flex-start;flex-direction:column;gap:3px}.status-line span{font-size:.75rem}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
     @media print{body{background:#fff}main{width:100%;padding:0}.top{margin:0 0 22px}.print,.step-nav,.back{display:none}.section{margin-top:36px}.chronicle{display:block}.timeline{border:0;padding:0}.step{break-inside:avoid;margin-bottom:12px;box-shadow:none!important}.step::before{display:none}.screen,.flow-node,.decision,.state,.failure details{box-shadow:none;break-inside:avoid}details>*{display:block!important}a{color:#164e68;text-decoration:underline}.flow{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.flow-node{padding:9px;min-height:0}.flow-node strong{font-size:.75rem}.flow-node p{font-size:.66rem}.flow-node:not(:last-child)::after{right:-9px;bottom:auto;top:45%;left:auto;content:"→"}.state-grid{grid-template-columns:repeat(2,1fr)}}
-  
+@media screen{html{font-size:115%}}
+.eyebrow{margin-bottom:10px!important}

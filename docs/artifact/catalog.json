@@ -40,6 +40,18 @@
             {"id": "TB-AUTH-01", "title": "세션·allauth·계정 생명주기", "description": "로그인·가입·소셜 계정·탈퇴", "href": "auth-session-allauth-guide.html"},
             {"id": "TB-AUTH-02", "title": "이메일 확인과 SES SMTP", "description": "확인 메일의 생성·전송·수신", "href": "email-smtp-ses-guide.html"}
           ]
+        },
+        {
+          "id": "infrastructure-deep",
+          "title": "인프라 심화",
+          "description": "인프라 구성 1–5를 읽다가 원리와 명령까지 알고 싶을 때 여는 긴 문서입니다.",
+          "artifacts": [
+            {"id": "TB-DEEP-01", "title": "EC2 접속 원리와 SSM 설정", "description": "SSH와 SSM의 차이, 접속 명령, 실패 진단", "href": "1-aws-ssm-ssh-learning-guide.html"},
+            {"id": "TB-DEEP-02", "title": "첫 배포와 Vercel·RDS 연결", "description": "GitHub Actions·ECR·Nginx·환경변수의 전체 절차", "href": "2-dev-server-first-deployment.html"},
+            {"id": "TB-DEEP-03", "title": "서버 이름과 주소", "description": "IP·도메인·Elastic IP의 역할과 비용", "href": "3-development-ip-domain-guide.html"},
+            {"id": "TB-DEEP-04", "title": "DNS 조회 과정", "description": "Resolver·Root·TLD·캐시를 따라가는 질문 13개", "href": "4-dns-resolution-map.html"},
+            {"id": "TB-DEEP-05", "title": "System Guide", "description": "주문·인증·CI/CD 전체 지도와 워크플로 원문", "href": "traceback-system-guide.html"}
+          ]
         }
       ]
     },

@@ -56,6 +56,10 @@
     @media(max-width:620px){.sql-flow .stage-rail{grid-template-columns:repeat(2,1fr)}.sql-flow .stage-rail button:nth-child(3)::after{display:block}.sql-flow .stage-rail button:nth-child(2n)::after{display:none}.sql-flow .handoff{grid-template-columns:1fr;gap:4px;text-align:center}.sql-flow .handoff>b{transform:rotate(90deg)}.sql-flow .tree .branches{grid-template-columns:1fr}}
     @media print{.sql-flow .stage-rail,.sql-flow .workbench,.sql-flow .deep-dive{display:none!important}.sql-flow .print-only{display:block}.sql-flow .print-stage{border:1px solid #82939d;border-radius:6px;padding:7px;margin:5px 0;break-inside:avoid}}
   @media(min-width:1180px) and (max-width:1400px){.tb-sidebar-open h1{font-size:2.5rem}}.ast-physical{grid-template-columns:1fr 44px 1fr}.stage-rail .transform{display:block;margin-top:3px;font-size:.75rem;line-height:1.4}@media(max-width:620px){.ast-physical{grid-template-columns:1fr}}
+.panel-title{flex-wrap:wrap}.panel-title>span:first-child{flex:none}
+.io-panel,.process-panel{display:flex;flex-direction:column}.panel-body{flex:1;height:auto;grid-template-columns:minmax(0,1fr)}.io-panel .object-links{grid-template-columns:repeat(auto-fit,minmax(8.6rem,1fr))}
+.workbench-box{container-type:inline-size}@container (max-width:900px){.sql-flow .workbench{grid-template-columns:1fr}.sql-flow .work-arrow{transform:rotate(90deg);min-height:28px}.sql-flow .io-panel,.sql-flow .process-panel{min-height:0}}
+@media screen and (min-width:801px){.responsibility-map{grid-template-columns:1fr 64px 1fr}}
 </style>
 </head>
 <body>
@@ -83,13 +87,13 @@
           <section class="product-path" id="product-mysql" role="tabpanel" aria-labelledby="product-tab-mysql" hidden><p><b>MySQL 8.4 + InnoDB:</b> Parser도 <code>PT_update</code> 같은 Tree 형태의 문법 Node를 만듭니다. 그러나 Contextualization 뒤의 결과를 PostgreSQL식 “새 Query Tree 하나”로 부르지 않습니다.</p><div class="object-map" aria-label="MySQL Parse Tree가 Statement 내부 객체와 연결되는 과정"><div class="object-root"><small>PARSER · 문법 Node Tree</small><b>PT_update와 자식 Parse_tree_node</b></div><div class="pointer-arrow" aria-hidden="true">↓ contextualize(Parse_context)</div><div class="object-links"><div class="object-card"><small>COMMAND OBJECT</small><b>Sql_cmd_update</b></div><div class="object-card"><small>QUERY STRUCTURE</small><b>Query_block</b></div><div class="object-card"><small>EXPRESSIONS</small><b>Item *</b></div></div><p class="object-note">Contextualization은 Parse Tree를 순회하며 이 객체들을 만들고 연결합니다. 결과는 단일한 새 Tree라기보다 Command·Query Block·Expression 객체가 협력하는 <b>Statement Object Graph</b>에 가깝습니다.</p></div></section>
         </section>
         <div class="stage-rail" id="stage-rail" role="group" aria-label="선택한 제품의 SQL 처리 단계 선택"><button type="button" data-stage="pg-parser" aria-pressed="true"><small>01</small><b>Parser</b><span class="transform">SQL → Raw Parse Tree</span></button><button type="button" data-stage="pg-analysis" aria-pressed="false"><small>02</small><b>Parse Analysis</b><span class="transform">Raw Tree → Query Tree</span></button><button type="button" data-stage="pg-rewrite" aria-pressed="false"><small>03</small><b>Rewrite System</b><span class="transform">Query Tree → Rewritten Tree</span></button><button type="button" data-stage="pg-planner" aria-pressed="false"><small>04</small><b>Planner/Optimizer</b><span class="transform">Rewritten Tree → Plan Tree</span></button><button type="button" data-stage="pg-executor" aria-pressed="false"><small>05</small><b>Executor</b><span class="transform">Plan Tree → 실행 결과</span></button></div>
-        <div class="workbench" aria-live="polite">
+        <div class="workbench-box"><div class="workbench" aria-live="polite">
           <section class="io-panel"><div class="panel-title"><span>INPUT</span><span id="input-kind" class="owner client">SQL</span></div><div class="panel-body" id="stage-input"></div></section>
           <div class="work-arrow" aria-hidden="true">→</div>
           <section class="process-panel"><div class="panel-title"><span>PROCESS</span><span id="process-owner" class="owner core">DBMS Core/Server</span></div><div class="panel-body" id="stage-process"></div></section>
           <div class="work-arrow" aria-hidden="true">→</div>
           <section class="io-panel"><div class="panel-title"><span>OUTPUT</span><span id="output-kind" class="owner boundary">Parse Tree</span></div><div class="panel-body" id="stage-output"></div></section>
-        </div>
+        </div></div>
         <div class="handoff" id="stage-handoff" aria-live="polite"></div>
         <p class="stage-status" id="stage-status" aria-live="polite"></p>
         <details class="deep-dive"><summary id="detail-summary">Parser를 더 자세히</summary><div id="detail-body"></div></details>
@@ -209,6 +213,6 @@
   const details=[...document.querySelectorAll('details')],detailState=new Map();window.addEventListener('beforeprint',()=>details.forEach(detail=>{detailState.set(detail,detail.open);detail.open=true}));window.addEventListener('afterprint',()=>details.forEach(detail=>detail.open=detailState.get(detail)));document.getElementById('print').addEventListener('click',()=>window.print());showScene(0,false);showEngine('postgres');showModuleProduct('postgres');
 })();
 </script>
-<script src="../../../../navigation.js?v=3" defer></script>
+<script src="../../../../navigation.js?v=4" defer></script>
 </body>
 </html>

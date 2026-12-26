@@ -129,7 +129,7 @@
           <div class="dbms"><div class="dbms-title"><strong>DBMS 서버 프로세스 내부</strong><span class="owner core">제품 코드</span></div><div class="dbms-flow">
             <div class="dbms-node decision"><span class="owner core">DBMS 내부</span><em class="role-word">① 해석·계획·지휘</em><strong>SQL 처리 계층</strong><span>SQL을 해석해 “무엇을 어떤 순서로 할지” Plan을 만들고 실행합니다.</span></div><div class="mini-arrow" aria-label="실행 계획의 읽기·쓰기 요청을 저장 접근 인터페이스로 전달">→</div>
             <div class="dbms-node handoff-node"><span class="owner boundary">DBMS 내부 경계</span><em class="role-word">② 호출 변환·전달</em><strong>저장 접근 인터페이스</strong><span>“id=7을 찾아 변경” 요청을 제품의 저장 API 호출로 연결합니다.</span></div><div class="mini-arrow" aria-label="저장 접근 호출을 저장 계층으로 전달">→</div>
-            <div class="dbms-node action-node"><span class="owner storage">DBMS 내부</span><em class="role-word">③ 실제 데이터 접근</em><strong>저장 계층 (Storage Layer)</strong><span>Record·Index·Page·File 구조에서 대상을 찾고 읽거나 변경합니다.</span></div>
+            <div class="dbms-node action-node"><span class="owner storage">DBMS 내부</span><em class="role-word">③ 실제 데이터 접근</em><strong>저장 계층 (Storage Layer)</strong><span>Record·<wbr>Index·<wbr>Page·<wbr>File 구조에서 대상을 찾고 읽거나 변경합니다.</span></div>
           </div></div>
           <div class="arch-arrow" aria-hidden="true">→</div>
           <div class="actor"><span class="owner os">DBMS 밖</span><b>OS / Filesystem</b><p>저장 계층의 파일·블록 I/O 요청을 실제 저장 장치에 전달합니다.</p></div>
@@ -226,6 +226,6 @@
   const details=[...document.querySelectorAll('details')],state=new Map();window.addEventListener('beforeprint',()=>details.forEach(detail=>{state.set(detail,detail.open);detail.open=true}));window.addEventListener('afterprint',()=>details.forEach(detail=>detail.open=state.get(detail)));document.getElementById('print').addEventListener('click',()=>window.print());showScene(0,false);
 })();
 </script>
-<script src="../../../../navigation.js?v=3" defer></script>
+<script src="../../../../navigation.js?v=4" defer></script>
 </body>
 </html>

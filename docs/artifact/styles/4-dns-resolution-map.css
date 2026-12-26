@@ -446,3 +446,7 @@
 
 .extracted-inline-1 {max-width:1100px;margin:12px auto;padding:12px 16px;border:1px solid #a7cbdc;border-radius:10px;background:#e8f3f8;color:#173042;font:600 14px/1.5 system-ui,sans-serif}
 .extracted-inline-2 {display:inline-block;margin:8px 0 14px;padding:8px 12px;background:#fff;color:#176b91;border:1px solid #cbd8df;text-decoration:none}
+@media screen{html{font-size:115%}}
+.eyebrow{margin-bottom:10px!important}
+.hierarchy{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1.1fr) 14px minmax(0,1.45fr)}.level strong{font-size:.78rem}
+@media(max-width:760px){.hierarchy{grid-template-columns:1fr}}

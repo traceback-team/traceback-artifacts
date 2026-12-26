@@ -4,7 +4,7 @@
   const root = new URL("./", script.src);
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = new URL("styles/navigation.css?v=3", root).href;
+  css.href = new URL("styles/navigation.css?v=20261226", root).href;
   document.head.append(css);
 
   const normalizePath = (url) => {
@@ -59,14 +59,14 @@
 
     const header = document.createElement("header");
     header.className = "tb-global-header";
-    header.innerHTML = `<button class="tb-menu" type="button" aria-label="문서 탐색 열기" aria-expanded="false" aria-controls="tb-sidebar">☰</button><a class="tb-logo" href="${new URL("index.html", root).href}">TRACEBACK DOCS</a><nav class="tb-switch" aria-label="문서 영역 전환"></nav><a class="tb-resume-link" href="${resumeUrl.href}"${isResume ? ' aria-current="page"' : ""}>소개</a><div class="tb-context"><code>${escapeHtml(current?.id) || (isIndex ? "DOCS-HOME" : isResume ? "PROFILE-01" : "REFERENCE")}</code><span>${escapeHtml(current?.title || document.querySelector("h1")?.innerText?.replace(/\s+/g, " ").trim() || document.title)}</span></div><div class="tb-search-box"><input class="tb-search" type="search" aria-label="전체 문서 검색" placeholder="전체 문서 검색"><span class="tb-search-icon" aria-hidden="true">⌕</span></div><button class="tb-search-toggle" type="button" aria-label="전체 문서 검색 열기">⌕</button>`;
+    header.innerHTML = `<button class="tb-menu" type="button" aria-label="문서 탐색 열기" aria-expanded="false" aria-controls="tb-sidebar">☰<span>목차</span></button><a class="tb-logo" href="${new URL("index.html", root).href}">TRACEBACK DOCS</a><nav class="tb-switch" aria-label="문서 영역 전환"></nav><a class="tb-resume-link" href="${resumeUrl.href}"${isResume ? ' aria-current="page"' : ""}>소개</a><div class="tb-context"><code>${escapeHtml(current?.id) || (isIndex ? "DOCS-HOME" : isResume ? "PROFILE-01" : "REFERENCE")}</code><span>${escapeHtml(current?.title || document.querySelector("h1")?.innerText?.replace(/\s+/g, " ").trim() || document.title)}</span></div><div class="tb-search-box"><input class="tb-search" type="search" aria-label="전체 문서 검색" placeholder="전체 문서 검색"><span class="tb-search-icon" aria-hidden="true">⌕</span></div><button class="tb-search-toggle" type="button" aria-label="전체 문서 검색 열기">⌕</button>`;
     document.body.prepend(header);
 
     const sidebar = document.createElement("aside");
     sidebar.className = "tb-sidebar";
     sidebar.id = "tb-sidebar";
     sidebar.setAttribute("aria-label", "문서 탐색");
-    sidebar.innerHTML = `<div class="tb-sidebar-head"><strong>문서 탐색</strong><button class="tb-sidebar-close" type="button" aria-label="문서 탐색 닫기">×</button></div><div class="tb-sidebar-current"></div><nav class="tb-tree"></nav>`;
+    sidebar.innerHTML = `<div class="tb-sidebar-head"><strong>문서 탐색</strong><button class="tb-sidebar-close" type="button" aria-label="문서 탐색 닫기">×</button></div><div class="tb-sidebar-current"></div><nav class="tb-toc" aria-label="이 문서의 내용" hidden></nav><nav class="tb-tree" aria-label="전체 문서"></nav>`;
     document.body.append(sidebar);
     const backdrop = document.createElement("div");
     backdrop.className = "tb-sidebar-backdrop";
@@ -146,11 +146,60 @@
       }
     }
 
+    // 긴 문서에서 현재 위치를 보여 준다. 숨은 탭의 제목은 제외하므로 열 때마다 다시 만든다.
+    const toc = sidebar.querySelector(".tb-toc");
+    let headings = [];
+    function renderToc() {
+      const area = document.querySelector("main") || document.body;
+      headings = isIndex || isResume ? [] : [...area.querySelectorAll("h2")].filter((heading) => heading.getClientRects().length && !heading.closest("dialog,.tb-sidebar"));
+      toc.hidden = headings.length < 3;
+      if (toc.hidden) { toc.innerHTML = ""; return; }
+      toc.innerHTML = `<b>이 문서의 내용</b><ol>${headings.map((heading, index) => `<li><button type="button" data-heading="${index}">${escapeHtml(heading.innerText.replace(/\s+/g, " ").trim())}</button></li>`).join("")}</ol>`;
+      markToc();
+    }
+    function markToc() {
+      if (toc.hidden || !document.body.classList.contains("tb-sidebar-open")) return;
+      const reached = headings.reduce((last, heading, index) => heading.getClientRects().length && heading.getBoundingClientRect().top < 140 ? index : last, 0);
+      toc.querySelectorAll("button").forEach((button, index) => {
+        if (index === reached && button.getAttribute("aria-current") !== "true") button.scrollIntoView({ block: "nearest" });
+        if (index === reached) button.setAttribute("aria-current", "true"); else button.removeAttribute("aria-current");
+      });
+    }
+    toc.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (matchMedia("(max-width:1179px)").matches) setSidebar(false);
+      const heading = headings[Number(button.dataset.heading)];
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: "start" });
+    });
+    let tocFrame = 0;
+    window.addEventListener("scroll", () => { cancelAnimationFrame(tocFrame); tocFrame = requestAnimationFrame(markToc); }, { passive: true });
+    document.addEventListener("click", (event) => {
+      if (document.body.classList.contains("tb-sidebar-open") && event.target.closest("[role=tab],[data-tab]")) setTimeout(renderToc, 0);
+    });
+
+    // 다 읽은 뒤 갈 곳을 제목으로 알려 준다.
+    function renderPager() {
+      if (!current) return;
+      const siblings = documents.filter((item) => item.subject.id === current.subject.id);
+      const position = siblings.findIndex((item) => normalizePath(item.absolute) === currentPath);
+      const link = (item, label, side) => item ? `<a class="tb-pager-${side}" href="${item.absolute}"><small>${label}${item.topic.id === current.topic.id ? "" : ` · ${escapeHtml(item.topic.title)}`}</small><b>${escapeHtml(item.title)}</b></a>` : "<span></span>";
+      const pager = document.createElement("nav");
+      pager.className = "tb-pager";
+      pager.setAttribute("aria-label", "이전·다음 문서");
+      pager.innerHTML = link(siblings[position - 1], "← 이전 문서", "previous") + link(siblings[position + 1], "다음 문서 →", "next");
+      if (siblings.length > 1) (document.querySelector("footer.sources") || document.querySelector("main") || document.body).append(pager);
+    }
+
     function setSidebar(open) {
+      if (open) renderToc();
       document.body.classList.toggle("tb-sidebar-open", open);
       menuButton.setAttribute("aria-expanded", String(open));
       menuButton.setAttribute("aria-label", open ? "문서 탐색 닫기" : "문서 탐색 열기");
       backdrop.hidden = !open || matchMedia("(min-width:1180px)").matches;
+      if (open) markToc();
     }
 
     function renderResults(query) {
@@ -163,6 +212,7 @@
 
     renderSwitcher();
     renderTree(false);
+    renderPager();
     setSidebar(false);
     void document.body.offsetWidth;
     document.body.classList.add("tb-nav-ready");

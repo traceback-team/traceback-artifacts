@@ -114,3 +114,4 @@
 
 /* 한 줄이 지나치게 길어지지 않게 한다. */
 @media screen{main :is(p,li){max-width:56em}}
+@media(min-width:761px){.keyline strong{min-width:240px}}
