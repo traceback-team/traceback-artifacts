@@ -5,17 +5,17 @@ This Worker provides a separate iPad-friendly feedback form. After checking the
 signed-in GitHub account's numeric ID, it writes public JSON files under
 `traceback-team/traceback-artifacts/feedback/`. Anyone can read the opinions;
 only the owner can submit through this form. Saving feedback never starts
-Codex or edits a guide. The saved page offers copyable prompts for the newest
-opinion or every `feedback/*.json`, then opens Codex Cloud. The owner selects
-the published environment and submits the prompt there. Later, the owner can
+Claude Code or edits a guide. The saved page offers copyable prompts for the newest
+opinion or every `feedback/*.json`, then links to Claude Code on the
+web. The owner selects this repository and submits the prompt there. Later, the owner can
 open the feedback form from Pages and follow its saved-opinions link to
 `/handoff` for the same batch prompt.
 
 GitHub Pages and the public repository can stay on GitHub Free, and the Worker
 can run within [Cloudflare's free request allowance](https://developers.cloudflare.com/workers/platform/pricing/)
 for personal use. Cloudflare still needs its own account. This design does not
-use the OpenAI API or add API billing; Codex Cloud tasks use the existing
-ChatGPT plan and its limits.
+call any model API or add API billing; Claude Code cloud sessions count toward
+[the Claude plan's usage limits](https://code.claude.com/docs/en/claude-code-on-the-web).
 
 ## One-time setup
 
@@ -65,29 +65,31 @@ ChatGPT plan and its limits.
    workflow writes `site-config.json` with the exact deployed Git revision and
    Worker origin. The shared script shows the feedback link on each guide only
    when this config exists.
-6. Keep the personal Codex Cloud environment's existing three repositories,
-   including `traceback-team/traceback-artifacts`. In a new Cloud task, ask Codex
-   to read `feedback/<id>.json` or all `feedback/*.json` from that repository.
-   The saved page prepares either prompt. The user must send it in Codex Cloud;
-   saving never triggers a task. Ask Codex to assess each opinion, revise the
+6. Give Claude Code access to `traceback-team/traceback-artifacts`, either in a
+   local checkout or at [claude.ai/code](https://claude.ai/code). In a new
+   session, ask Claude to read `feedback/<id>.json` or all `feedback/*.json` from that repository.
+   The saved page prepares either prompt. The user must send it;
+   saving never starts a session. Ask Claude to assess each opinion, revise the
    relevant artifact, run site checks, and make one PR for review.
 
 ## Data and access
 
 The form records `document_url`, `section_id` (or null), `selected_text` (null),
 `location`, `comment`, `document_revision`, `author.github_id`, `author.login`,
-and `created_at`. The URL must be a guide on the public Pages origin; the
+and `created_at`. The URL must be a guide under
+`/traceback-artifacts/` on the public Pages origin, nested `topics/` guides
+included; the
 revision must be a 40-character commit ID. The server checks a signed,
 HTTP-only session for the fixed numeric GitHub account ID `88140361`, same-origin
 form submission, and a CSRF token. Other accounts receive HTTP 403 at login;
 unauthenticated saves receive HTTP 401. There is no modify or run endpoint.
 The owner-only `GET /handoff` page prepares a batch prompt. Its
 `GET /handoff.js` script only copies the visible prompt to the clipboard; the
-Codex link opens the Cloud UI and does not submit a task.
+Claude Code link opens the web UI and does not submit the prompt.
 
 The login and feedback form live on the Worker origin. This full-page navigation
 avoids third-party cookies between `github.io` and `workers.dev` in iPad Safari.
-GitHub and OpenAI credentials are never placed in Pages files. GitHub App
+GitHub credentials are never placed in Pages files. GitHub App
 credentials stay in Worker secrets. The feedback files are public repository
 content, so the form warns readers before submission. GitHub's repository
 permissions still govern direct commits outside the Worker.
@@ -104,6 +106,6 @@ python3 ../scripts/verify_site.py
 After deployment, verify on an iPad-size viewport that the feedback link opens
 the form, the GitHub login returns to the same document, and an `oscar2272`
 save creates one public JSON file under `feedback/` without a Pages deployment.
-A different GitHub account must get HTTP 403. Start a new Codex Cloud task and
+A different GitHub account must get HTTP 403. Start a new Claude Code session and
 confirm it can read that file. The earlier live save to the separate private
 repository is not proof that this new target works; verify it separately.

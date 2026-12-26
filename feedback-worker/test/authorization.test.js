@@ -76,7 +76,19 @@ test("only the owner can save feedback and saving cannot start an edit", async (
     assert.equal(form.status, 200);
     const formHtml = await form.text();
     assert.match(formHtml, /공개 저장소에 기록되어 누구나 읽을 수 있습니다/);
-    assert.match(formHtml, /이미 저장한 의견으로 Codex Cloud 수정 요청 준비/);
+    assert.match(formHtml, /이미 저장한 의견으로 Claude Code 수정 요청 준비/);
+    for (const [path, status] of [
+      ["topics/database-systems/storage/foundations/index.html", 200],
+      ["topics/algorithm-problem-solving/curriculum/tracker/", 200],
+      ["", 200],
+      ["../other-site/index.html", 400],
+      ["topics//index.html", 400],
+      ["images/aws-ecr-traceback.png", 400],
+    ]) {
+      const nested = `https://traceback-team.github.io/traceback-artifacts/${path}`;
+      const response = await worker.fetch(request(`/new?doc=${encodeURIComponent(nested)}&rev=${revision}`, { headers: { Cookie: session } }), env);
+      assert.equal(response.status, status, path);
+    }
     const batchHandoff = await worker.fetch(request("/handoff", { headers: { Cookie: session } }), env);
     assert.equal(batchHandoff.status, 200);
     assert.match(await batchHandoff.text(), /feedback\/\*\.json을 모두 읽어 주세요/);
@@ -101,8 +113,8 @@ test("only the owner can save feedback and saving cannot start an edit", async (
     assert.match(savedHtml, /github\.com\/traceback-team\/traceback-artifacts\/blob\/main\/feedback\//);
     assert.match(savedHtml, /feedback\/\*\.json을 모두 읽어 주세요/);
     assert.match(savedHtml, /이번 의견만 검토하려면/);
-    assert.match(savedHtml, /https:\/\/chatgpt\.com\/codex\/cloud/);
-    assert.match(savedHtml, /Codex 작업과 문서 수정은 아직 시작되지 않았습니다/);
+    assert.match(savedHtml, /https:\/\/claude\.ai\/code/);
+    assert.match(savedHtml, /Claude Code 세션과 문서 수정은 아직 시작되지 않았습니다/);
     const handoff = await worker.fetch(request("/handoff.js"), env);
     assert.equal(handoff.status, 200);
     assert.match(await handoff.text(), /navigator\.clipboard\.writeText/);

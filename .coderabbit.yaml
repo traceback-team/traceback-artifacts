@@ -7,7 +7,7 @@ reviews:
   path_filters:
     - "docs/artifact/**/*.html"
     - "README.md"
-    - ".codex/skills/**/*.md"
+    - ".claude/skills/**/*.md"
   path_instructions:
     - path: "docs/artifact/**/*.html"
       instructions: |
@@ -18,7 +18,7 @@ reviews:
     - path: "README.md"
       instructions: |
         문서 운영 절차와 링크의 정확성만 한국어로 검토한다.
-    - path: ".codex/skills/**/*.md"
+    - path: ".claude/skills/**/*.md"
       instructions: |
         학습 자료 작성 규칙의 정확성, 모순, 중복만 한국어로 검토한다.
   tools:

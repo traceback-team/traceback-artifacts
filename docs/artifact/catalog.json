@@ -112,14 +112,14 @@
       "id": "artifact-operations",
       "collection": "project",
       "title": "아티팩트 프로젝트 운영",
-      "description": "이 공개 학습 사이트와 의견 저장, Codex Cloud 작업 연결의 설정 기록입니다.",
+      "description": "이 공개 학습 사이트와 의견 저장, Claude Code 연결의 설정 기록입니다.",
       "topics": [
         {
           "id": "publishing",
           "title": "게시·의견",
           "description": "GitHub Pages 공개 주소와 본인만 의견을 저장하는 경로를 설정한 순서입니다.",
           "artifacts": [
-            {"id": "ART-OPS-01", "title": "Pages·의견·Codex Cloud 운영", "description": "설정 과정과 iPad 화면, 역할 분리", "href": "artifact-feedback-operations.html"}
+            {"id": "ART-OPS-01", "title": "Pages·의견·Claude Code 운영", "description": "설정 과정과 iPad 화면, 역할 분리", "href": "artifact-feedback-operations.html"}
           ]
         }
       ]

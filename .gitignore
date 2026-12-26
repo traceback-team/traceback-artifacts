@@ -4,3 +4,5 @@ __pycache__/
 feedback-worker/node_modules/
 feedback-worker/.wrangler/
 feedback-worker/.dev.vars
+.claude/settings.local.json
+.playwright-mcp/

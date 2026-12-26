@@ -59,48 +59,50 @@ def load_catalog() -> dict:
     return catalog
 
 
-def _counts(subjects: list[dict]) -> tuple[int, int]:
+def _render_topic(subject: dict, topic: dict) -> str:
+    rows = "".join(
+        f'<li><a href="{escape(item["href"])}"><strong>{escape(item["title"])}</strong>'
+        f'<span>{escape(item["description"])}</span></a></li>'
+        for item in topic["artifacts"]
+    )
     return (
-        sum(len(subject["topics"]) for subject in subjects),
-        sum(len(topic["artifacts"]) for subject in subjects for topic in subject["topics"]),
+        f'<section class="topic" id="view=topic:{escape(subject["id"])}:{escape(topic["id"])}">'
+        f'<div><h4>{escape(topic["title"])}</h4><p>{escape(topic["description"])}</p></div><ol>{rows}</ol></section>'
+    )
+
+
+def _render_subject(subject: dict) -> str:
+    topics = "".join(_render_topic(subject, topic) for topic in subject["topics"])
+    return (
+        f'<section class="subject" id="view=subject:{escape(subject["id"])}"><h3>{escape(subject["title"])}</h3>'
+        f'<p>{escape(subject["description"])}</p>{topics}</section>'
     )
 
 
 def render(catalog: dict) -> str:
-    collections = catalog["collections"]
-    subjects = catalog["subjects"]
-    total_topics, total_artifacts = _counts(subjects)
-    start_cards: list[str] = []
-    legacy_anchors: list[str] = []
-
-    for collection in collections:
-        grouped = [subject for subject in subjects if subject["collection"] == collection["id"]]
-        topic_count, artifact_count = _counts(grouped)
-        first_subject = grouped[0]
-        first_topic = first_subject["topics"][0]
-        first_doc = first_topic["artifacts"][0]
-        start_cards.append(
-            f'<a class="start-card start-{escape(collection["id"])}" href="{escape(first_doc["href"])}">'
-            f'<span>{escape(collection["label"])}</span><strong>{escape(collection["title"])}</strong>'
-            f'<p>{escape(collection["description"])}</p>'
-            f'<small>시작 문서 · <code>{escape(first_doc["id"])}</code> {escape(first_doc["title"])} <b aria-hidden="true">→</b></small>'
-            f'<em>{topic_count}개 주제 · {artifact_count}개 문서</em></a>'
+    # The view=... ids keep previously shared index links working.
+    jumps: list[str] = []
+    sections: list[str] = []
+    for collection in catalog["collections"]:
+        subjects = [subject for subject in catalog["subjects"] if subject["collection"] == collection["id"]]
+        collection_id = escape(collection["id"])
+        count = sum(len(topic["artifacts"]) for subject in subjects for topic in subject["topics"])
+        jumps.append(
+            f'<a class="{collection_id}" href="#view=collection:{collection_id}"><strong>{escape(collection["title"])}</strong>'
+            f'<span>{escape(collection["description"])}</span><small>문서 {count}개</small></a>'
         )
-        legacy_anchors.append(f'<span id="view=collection:{escape(collection["id"])}"></span>')
-
-    for subject in subjects:
-        legacy_anchors.append(f'<span id="view=subject:{escape(subject["id"])}"></span>')
-        for topic in subject["topics"]:
-            legacy_anchors.append(f'<span id="view=topic:{escape(subject["id"])}:{escape(topic["id"])}"></span>')
+        sections.append(
+            f'<section class="collection {collection_id}" id="view=collection:{collection_id}">'
+            f'<h2>{escape(collection["title"])}</h2>{"".join(_render_subject(subject) for subject in subjects)}</section>'
+        )
 
     style_version = sha256(INDEX_STYLES.read_bytes()).hexdigest()[:12]
     return f'''<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="TRACEBACK 프로젝트 문서와 개념 학습 자료를 탐색하는 기술 문서 허브">
 <title>TRACEBACK DOCS</title><link rel="stylesheet" href="styles/index.css?v={style_version}"></head>
-<body><main><header class="hero"><div><h1>TRACEBACK 문서</h1></div><div class="hero-stats" aria-label="문서 현황"><span><strong>{len(subjects)}</strong>분야</span><span><strong>{total_topics}</strong>주제</span><span><strong>{total_artifacts}</strong>문서</span></div></header>
-<section class="nav-guide" aria-labelledby="nav-guide-title"><div><h2 id="nav-guide-title">시작 문서</h2></div><div class="start-grid">{"".join(start_cards)}</div></section>
-<div class="legacy-anchors" aria-hidden="true">{"".join(legacy_anchors)}</div>
+<body><main><header class="hero"><h1>TRACEBACK 문서</h1><nav class="jumps" aria-label="문서 영역">{"".join(jumps)}</nav></header>
+{"".join(sections)}
 <footer>GitHub Pages의 공개 문서입니다. 실제 환경 상태는 각 문서의 확인 날짜와 근거 revision을 기준으로 읽으세요.</footer></main>
 <button class="pdf" type="button" onclick="window.print()">PDF로 저장</button><script src="feedback.js" defer></script></body></html>'''
 

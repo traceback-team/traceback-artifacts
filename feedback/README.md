@@ -11,8 +11,8 @@ GitHub App installed only on `traceback-team/traceback-artifacts`. The repositor
 is public, so **anyone can read these opinions**. Do not put secrets or private
 information in a comment.
 
-Saving a file here does not edit an HTML guide, start a Codex Cloud task, or
-open a pull request. To act on an opinion, start a separate Codex Cloud task
+Saving a file here does not edit an HTML guide, start a Claude Code session, or
+open a pull request. To act on an opinion, start a separate Claude Code session
 with this repository and ask it to read `feedback/<id>.json`. Review document
 changes in a PR before merging them to `main`.
 

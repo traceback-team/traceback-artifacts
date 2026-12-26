@@ -56,7 +56,7 @@
     .lane-owner { display: grid; gap: 5px; align-content: center; min-height: 112px; padding: 12px 14px; background: var(--resolver-bg); border-left: 4px solid var(--resolver); }
     .lane-owner strong { color: var(--resolver); }
     .lane-owner small { color: var(--muted); font-size: .75rem; line-height: 1.3; }
-    .lane-owner code { font-size: .73rem; }
+    .lane-owner code { font-size: .75rem; }
     .lane-remote { display: grid; align-content: center; gap: 5px; min-height: 112px; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid; }
     .lane-remote strong { font-size: .96rem; }
     .lane-remote small { font-size: .75rem; color: var(--muted); line-height: 1.3; }
@@ -85,7 +85,7 @@
     .diagram-caption strong { color: var(--ink); }
     .entry { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
     .entry .node { display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; background: var(--soft); font-weight: 700; }
-    .icon { display: inline-grid; place-items: center; width: 21px; height: 21px; border: 1.5px solid currentColor; border-radius: 4px; font: 700 .72rem ui-monospace, monospace; flex: none; }
+    .icon { display: inline-grid; place-items: center; width: 21px; height: 21px; border: 1.5px solid currentColor; border-radius: 4px; font: 700 .75rem ui-monospace, monospace; flex: none; }
     .entry .arrow { color: var(--query); font-weight: 900; }
     .entry-note { color: var(--muted); font-size: .82rem; }
     .dns-lanes { display: grid; grid-template-columns: minmax(145px, .8fr) minmax(0, 4.2fr); gap: 0 18px; margin-top: 16px; }
@@ -143,7 +143,7 @@
     .hierarchy { display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr); align-items: center; gap: 3px; margin-top: 12px; }
     .hierarchy .level { min-width: 0; padding: 9px 7px; background: var(--soft); text-align: center; }
     .level strong { display: block; font: 800 .85rem ui-monospace, monospace; overflow-wrap: anywhere; }
-    .level small { display: block; margin-top: 4px; font-size: .72rem; color: var(--muted); line-height: 1.35; }
+    .level small { display: block; margin-top: 4px; font-size: .75rem; color: var(--muted); line-height: 1.35; }
     .hierarchy .root-level { background: var(--root-bg); } .hierarchy .tld-level { background: var(--tld-bg); }
     .hierarchy .auth-level { background: var(--auth-bg); }
     .hierarchy .level-arrow { display: block; color: var(--query); text-align: center; transform: rotate(-90deg); font-weight: 900; }
@@ -256,7 +256,7 @@
     .name-stack span { display: grid; gap: 3px; min-width: 91px; padding: 8px 10px; background: var(--soft); text-align: center; }
     .name-stack span:last-child { background: var(--root-bg); }
     .name-stack strong { font: 800 .9rem ui-monospace, monospace; }
-    .name-stack small { color: var(--muted); font-size: .7rem; }
+    .name-stack small { color: var(--muted); font-size: .75rem; }
     .name-stack i { align-self: center; color: var(--query); font-style: normal; font-weight: 900; }
     .term-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 13px; }
     .term { min-width: 0; padding: 9px 10px; background: var(--soft); font-size: .78rem; }
@@ -279,7 +279,7 @@
     .plain-tree div:nth-child(n+3) { background: var(--auth-bg); }
     .plain-tree div:not(:last-child)::after { content: "→"; position: absolute; right: -14px; top: 35%; color: var(--query); font-weight: 900; }
     .plain-tree b { display: block; font: 800 .85rem ui-monospace, monospace; overflow-wrap: anywhere; }
-    .plain-tree small { display: block; margin-top: 4px; font-size: .73rem; }
+    .plain-tree small { display: block; margin-top: 4px; font-size: .75rem; }
     .zone-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 11px; }
     .zone-kind { padding: 9px 11px; background: var(--soft); font-size: .78rem; }
     .zone-kind b { display: block; margin-bottom: 3px; }
@@ -364,8 +364,8 @@
       .network-scroll { overflow: visible; }
       .network-map { min-width: 0; }
       .entry-track { grid-template-columns: minmax(0, 1fr) 17px minmax(0, 1fr) 17px minmax(0, 1fr); gap: 3px; }
-      .entry-box { min-height: 52px; gap: 5px; padding: 6px; font-size: .72rem; }
-      .entry-box .icon { width: 18px; height: 18px; font-size: .62rem; }
+      .entry-box { min-height: 52px; gap: 5px; padding: 6px; font-size: .75rem; }
+      .entry-box .icon { width: 18px; height: 18px; font-size: .75rem; }
       .entry-arrow { font-size: 1.2rem; }
       .entry-caption { grid-column: 1 / -1; padding-left: 0; font-size: .78rem; }
       .hint-feed { display: grid; grid-template-columns: 1fr; justify-items: stretch; gap: 3px; }
@@ -384,7 +384,7 @@
       .name-stack i { display: none; }
       .name-stack span { min-width: 0; padding: 7px 3px; }
       .name-stack strong { font-size: .76rem; }
-      .name-stack small { font-size: .66rem; }
+      .name-stack small { font-size: .75rem; }
       .network-outcome, .return-line, .web-steps { display: grid; grid-template-columns: 1fr; justify-items: stretch; gap: 3px; }
       .network-outcome i, .return-line i, .web-steps i { justify-self: center; transform: rotate(90deg); }
       .exchange { grid-template-columns: 1fr; gap: 6px; }
