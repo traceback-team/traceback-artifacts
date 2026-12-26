@@ -5,8 +5,9 @@ TRACEBACK의 학습용 시각 문서를 백엔드 코드와 독립적으로 관�
 - 문서 시작: [`docs/artifact/index.html`](docs/artifact/index.html)
 - 문서 프로젝트 설정 기록: [`docs/artifact/artifact-feedback-operations.html`](docs/artifact/artifact-feedback-operations.html)
 - iPad 읽기 주소: [TRACEBACK 학습 목차](https://traceback-team.github.io/traceback-artifacts/)
-- 문서 작성 기준: [`.codex/skills/auth-flow-visualizer/SKILL.md`](.codex/skills/auth-flow-visualizer/SKILL.md)
-- 학습 흐름 설계·점검: [`.codex/skills/question-led-learning/SKILL.md`](.codex/skills/question-led-learning/SKILL.md)
+- 문서 작성 기준: [`.claude/skills/auth-flow-visualizer/SKILL.md`](.claude/skills/auth-flow-visualizer/SKILL.md)
+- 학습 흐름 설계·점검: [`.claude/skills/question-led-learning/SKILL.md`](.claude/skills/question-led-learning/SKILL.md)
+- Claude Code 작업 규칙: [`CLAUDE.md`](CLAUDE.md)
 - 설명의 근거가 되는 백엔드 코드: [`traceback-team/traceback`](https://github.com/traceback-team/traceback)
 - 프런트·Vercel 코드: [`traceback-team/traceback-client`](https://github.com/traceback-team/traceback-client)
 
@@ -54,36 +55,14 @@ AWS·네트워크 용어를 해당 페이지에 둡니다. 로그인과 이메�
 절 링크는 유지합니다.
 
 iPad에서 문서를 읽는 데 로컬 clone이나 `git pull`은 필요하지 않습니다.
-Codex Cloud로 수정할 때는 게시된 개인 환경 `TRACEBACK Study (3 repos)`를
-선택합니다. 현재 이 환경에는 문서 저장소, 백엔드 저장소, 프런트 저장소가
-GitHub 저장소로 연결되어 있습니다. 의견 JSON도 이 문서 저장소의
-`feedback/`에 공개로 보관하므로 네 번째 저장소 연결은 필요하지 않습니다.
-Codex Cloud에서는 새 작업을 시작해 의견 파일 ID를 지정합니다.
+수정할 때는 로컬 Claude Code나 [웹의 Claude Code](https://claude.ai/code)에서
+이 저장소를 엽니다.
+현재 구현을 설명하는 문장을 고칠 때는 백엔드·프런트 저장소도 읽을 수 있어야
+합니다. 읽을 수 없으면 해당 내용을 미확인으로 표시합니다.
 
-GitHub Pages는 계속 공개 읽기 사이트입니다. 의견 UI는 별도 Cloudflare
-Worker로 이동하며, Worker는 GitHub App을 통해 이 저장소의 `feedback/`에
-기록합니다. 의견 파일도 공개됩니다. iPad에서 의견을 저장해도 Codex 작업이나
-문서 수정은 시작되지 않습니다. 저장 완료 화면에서 모든 의견을 한 작업으로
-검토하는 요청문을 복사하고 Codex Cloud를 열 수 있습니다. 본인이 게시된
-`TRACEBACK Study (3 repos)` 환경에서 요청문을 보내고 문서 PR을 검토합니다.
-
-## iPad 의견 저장
-
-설정 순서와 화면은 [운영 가이드](docs/artifact/artifact-feedback-operations.html),
-명령과 API는 [`feedback-worker/README.md`](feedback-worker/README.md)에
-있습니다. 공개 문서에서 **의견 남기기**를 누르면 작성 화면으로 이동합니다.
-문구 선택은 필요하지 않습니다. 위치를 자유롭게 적고, 문서 전체의 맥락에
-대한 의견도 남길 수 있습니다. 저장되는 JSON에는 문서 URL, 절 ID(있으면),
-선택 문구(null), 위치 설명, 의견, 게시 revision, 작성 시각과 GitHub 작성자
-ID가 포함됩니다. 이 파일은 이 공개 저장소의 [`feedback/`](feedback/)에
-기록되므로 누구나 읽을 수 있습니다. 비밀값이나 비공개 내용을 의견에 넣지
-마세요.
-
-서버는 GitHub 로그인에서 확인한 계정 ID가 `oscar2272`의 ID인지 검사하고,
-로그인 세션과 CSRF 토큰을 다시 확인한 뒤 저장합니다. 브라우저에 GitHub
-토큰이나 OpenAI API 키를 넣지 않습니다. 의견 저장용 API는 Codex 작업이나
-artifact 수정 API를 제공하지 않습니다. 저장 완료 화면의 Codex 버튼은
-요청문 복사와 Codex Cloud 이동만 돕습니다. 작업 제출은 본인이 직접 합니다.
+사이트는 GitHub Pages로만 게시합니다. Cloudflare Worker로 운영하던 의견 저장
+기능은 2026-12-26에 종료했습니다. 당시 구성은
+[설정 기록](docs/artifact/artifact-feedback-operations.html)에 남아 있습니다.
 
 ## 로컬 확인
 
@@ -101,7 +80,7 @@ HTML은 브라우저에서 `docs/artifact/index.html`로 열 수 있습니다. `
 
 1. 설명 대상에 따라 `traceback-team/traceback`과
    `traceback-team/traceback-client`의 대상 브랜치와 파일을 확인합니다.
-   Cloud 환경에 세 저장소를 연결하면 iPad에 clone을 둘 필요가 없습니다.
+   iPad에서 웹의 Claude Code를 쓰면 기기에 clone을 둘 필요가 없습니다.
    두 코드 저장소의 기본 브랜치는 `main`이므로, 개발 중인 내용은
    `development` 또는 대상 PR 브랜치를 명시해 확인합니다.
 2. 문서 작성 스킬에 따라 HTML·이미지와 링크를 수정합니다. 기존 HTML 스타일은

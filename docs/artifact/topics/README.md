@@ -25,15 +25,15 @@ docs/artifact/
 쓰는 이미지는 같은 디렉터리의 `images/`에 둡니다. 하나의 HTML로 완결되는
 시각 문서는 그 폴더의 `index.html`에 CSS·동작을 포함하고
 `<meta name="artifact-format" content="standalone">`으로 표시합니다. 다른
-문서는 `styles/`의 CSS를 연결합니다. 의견 버튼을
-사용할 때는 문서의 위치에서 `docs/artifact/feedback.js`까지 올바른 상대
+문서는 `styles/`의 CSS를 연결합니다. 공통 내비게이션을
+쓰려면 문서의 위치에서 `docs/artifact/navigation.js`까지 올바른 상대
 경로를 지정하고 `scripts/verify_site.py`로 확인합니다.
 
 새 문서를 목차에 넣을 때는 `docs/artifact/catalog.json`에서 문서 목적에 맞는
 collection을 고른 뒤 해당 subject/topic에 항목을 추가하고
 `python3 scripts/build_index.py`를 실행합니다. 기존 항목의
 URL을 옮겨야 한다면 이전 URL을 남겨 두고 안내 또는 redirect를 제공해
-의견 파일의 `document_url`과 절 링크가 끊기지 않게 합니다.
+기존 링크와 절 링크가 끊기지 않게 합니다.
 
 현재 컬렉션은 프로젝트와 개념 학습입니다. 사이트 자체의 운영 기록도 프로젝트
 컬렉션에서 별도 subject로 관리합니다. 다른 프로젝트나

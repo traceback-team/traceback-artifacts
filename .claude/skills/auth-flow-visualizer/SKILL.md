@@ -15,15 +15,15 @@ future domains without reducing the explanation to a table or a prose-only page.
   separate from the TRACEBACK backend and frontend. Inspect
   `traceback-team/traceback` or `traceback-team/traceback-client`, as appropriate,
   at a known revision before asserting current implementation or deployment state.
-  In Codex Cloud, attach all three repositories to the same environment. The
-  iPad itself does not need to clone them. If a relevant source repository is
+  In a Claude Code cloud session, check that the needed repositories are present.
+  The iPad itself does not need to clone them. If a relevant source repository is
   unavailable in the task, mark implementation claims unverified instead of guessing.
 - Link source files to their GitHub URL and checked revision. Do not use
   relative paths that escape this documentation repository: the published
   site cannot resolve them.
 - Create or update HTML artifacts under `docs/artifact/` in the repository.
   Use a descriptive filename such as `auth-flow.html` or `aws-ssm-access-guide.html`.
-  Do not place generated artifacts inside `.codex/skills/`; that directory contains
+  Do not place generated artifacts inside `.claude/skills/`; that directory contains
   reusable skill instructions and resources. If an artifact is added or moved, update
   the relevant checkpoint or documentation links so readers can find it.
 - Keep diagrams and interaction code in the HTML. Screenshots may live in
@@ -67,6 +67,16 @@ future domains without reducing the explanation to a table or a prose-only page.
   navigation controls; restore the interactive state after printing.
 
 ## Information density and progressive disclosure
+
+- Lead with the answer. The page lead and every main `h2` state the conclusion
+  ("화면은 Vercel에서 끝나고, API만 EC2까지 갑니다"), not the topic or a table of
+  contents.
+- Under each `h2`, keep one or two sentences and one figure or table visible.
+  Put everything else in `<details class="more">` with a question a reader
+  would ask as its summary. Styles live in `styles/navigation.css`.
+- Before folding text, decide whether it is needed at all. Delete repetition,
+  page-introduction sentences, and captions that restate the figure.
+- State a caveat or observation date once, where the claim is made.
 
 - Keep one primary end-to-end flow visible. Do not repeat the same full flow as
   a definition grid, a second lane, and a step rail. If another view does not add

@@ -1,20 +1,5 @@
-# Public artifact feedback
+# 의견 기록 (종료)
 
-Each `*.json` file in this directory is a public opinion about one published
-TRACEBACK HTML guide. The public form records a document URL, section ID when
-available, a free-form location, the opinion, the Pages revision, and the
-GitHub account that submitted it. Text selection is not required.
-
-The Cloudflare Worker accepts form submissions only from the GitHub account
-with ID `88140361` (`oscar2272`). It writes a new JSON file here using a
-GitHub App installed only on `traceback-team/traceback-artifacts`. The repository
-is public, so **anyone can read these opinions**. Do not put secrets or private
-information in a comment.
-
-Saving a file here does not edit an HTML guide, start a Codex Cloud task, or
-open a pull request. To act on an opinion, start a separate Codex Cloud task
-with this repository and ask it to read `feedback/<id>.json`. Review document
-changes in a PR before merging them to `main`.
-
-The Pages workflow publishes only `docs/artifact/**` and does not run for a
-feedback-only commit under this directory.
+문서의 의견 저장 기능은 2026-12-26에 종료했습니다. 이 폴더에는 운영 당시
+저장된 JSON 기록만 남아 있으며 새 의견은 추가되지 않습니다. 당시 구성은
+[설정 기록](../docs/artifact/artifact-feedback-operations.html)에 있습니다.

@@ -1,4 +1,6 @@
-# Artifact working rules
+# CLAUDE.md
+
+Working rules for Claude Code in this repository.
 
 This repository owns the TRACEBACK learning HTML, images, and the
 `auth-flow-visualizer` skill. The backend source of truth is the separate
@@ -10,17 +12,17 @@ Before changing a guide:
 1. Check the current Git branch and create or switch to a task-specific branch
    before editing. Do not make artifact changes directly on `main` unless the
    user explicitly requests it.
-2. Read `README.md` and `.codex/skills/auth-flow-visualizer/SKILL.md`. When
+2. Read `README.md` and `.claude/skills/auth-flow-visualizer/SKILL.md`. When
    creating or restructuring a learning path, also read
-   `.codex/skills/question-led-learning/SKILL.md`.
+   `.claude/skills/question-led-learning/SKILL.md`.
 3. Identify which statements describe general concepts and which describe
    current TRACEBACK code or deployed state.
 4. For current-code claims, inspect `traceback-team/traceback` or
    `traceback-team/traceback-client` at an identifiable revision, as appropriate.
    Their default branches are `main`; use `development` or the named PR branch
    when documenting work that has not reached `main`.
-   In Codex Cloud, attach both source repositories and this artifact repository
-   to the same environment; do not assume the reader's iPad has a local checkout.
+   In a Claude Code cloud session, check which repositories the session actually
+   has; do not assume the reader's iPad has a local checkout.
    If the relevant source is unavailable, say so and avoid asserting that code
    or infrastructure is current.
 5. Edit only this repository's guides and supporting assets. Link source
@@ -35,12 +37,20 @@ skill's Required artifact standard.
 
 Before merging any artifact PR:
 
-CodeRabbit auto-review is enabled in `.coderabbit.yaml` and runs on pushed PR
-commits. Request a manual CodeRabbit review only when the automatic review was
-explicitly rate-limited. After the reported cooldown expires, check whether a
-review for the current head is already running or complete. If it still needs
-review, post `@coderabbitai review` on the PR. A manual request follows the
-same completion and merge requirements below.
+CodeRabbit's limit counts reviews, not files or lines, and every manual request
+uses one. `.coderabbit.yaml` therefore reviews a PR once automatically and does
+not re-review later pushes. To stay within the limit:
+
+- Open the PR as a draft. Mark it ready only after the site checks and page
+  inspection are done; that starts the automatic review.
+- Collect all fixes for the findings into one push, then post
+  `@coderabbitai review` once. Do not request a review after each commit.
+- If the review is rate-limited, wait for the stated cooldown, check that no
+  review of the current head is running or complete, and request it once.
+- A rate-limited commit still shows a green `success` status. Only the
+  description `Review completed` on the current head counts.
+- CodeRabbit reviews the written content only. Check layout and interaction in
+  a browser.
 
 1. Wait for the CodeRabbit review to finish. Inspect its review, comments, and
    status check; `PENDING`, a rate-limit message, or no submitted review is not

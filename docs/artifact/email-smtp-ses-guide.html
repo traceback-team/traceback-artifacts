@@ -12,20 +12,31 @@
   <button class="pdf" type="button" onclick="savePdf()">PDF로 저장</button>
   <main>
     <nav class="top" aria-label="학습 문서 이동"><a href="index.html">← 전체 학습 목차</a><a href="auth-session-allauth-guide.html">인증 설계 ←</a></nav>
-    <p class="eyebrow">EMAIL · 일반 원리 → 선택지 → TRACEBACK</p>
+    <p class="eyebrow">EMAIL</p>
     <h1>가입 메일은 누가 만들고,<br>어떻게 받은 편지함까지 갈까?</h1>
-    <p class="lead"><b>allauth</b>는 확인·재설정 메일이 필요한 시점과 링크를 정합니다. <b>Django mailer</b>는 메시지를 발송 서비스에 넘깁니다. <b>SMTP</b>는 그때 쓸 수 있는 전송 규약이고, <b>Amazon SES</b>는 실제 메일 발송 서비스입니다. 네 이름은 같은 역할을 가리키지 않습니다.</p>
-    <div class="map" role="img" aria-label="사용자가 가입하면 allauth가 확인 메일을 만들고 Django mailer가 SMTP 또는 API로 발송 서비스에 전달하며 사용자가 링크를 눌러 이메일을 검증합니다"><div class="node"><strong>① 가입 요청</strong><small>브라우저 → Django</small></div><b class="arrow">→</b><div class="node"><strong>② allauth</strong><small>확인 링크·메일 내용</small></div><b class="arrow">→</b><div class="node"><strong>③ Django mailer</strong><small>콘솔 / SMTP / API</small></div><b class="arrow">→</b><div class="node"><strong>④ 발송 서비스</strong><small>SES 또는 다른 제공자</small></div><b class="arrow">→</b><div class="node"><strong>⑤ 사용자</strong><small>링크 클릭 → 검증</small></div></div>
-    <p class="caption">메일 전송 성공과 이메일 검증 완료는 다릅니다. 사용자가 링크를 열고 확인 요청이 서버에 반영되어야 <code>EmailAddress.verified</code>가 바뀝니다.</p>
-
-    <section id="terms"><p class="eyebrow">먼저 용어를 구분</p><h2>SMTP는 서비스 이름이 아니라 전송 방법입니다</h2><div class="grid"><div class="card"><h3>SMTP · Simple Mail Transfer Protocol</h3><p>메일을 보낼 때 클라이언트가 메일 서버와 대화하는 규약입니다. <code>host</code>, 포트, 인증 정보와 암호화 방식이 필요합니다. 메일을 받는 사용자의 IMAP/POP 접속과는 역할이 다릅니다.</p></div><div class="card"><h3>SES · Amazon Simple Email Service</h3><p>AWS의 메일 발송 서비스입니다. SMTP 인터페이스와 HTTPS API를 제공합니다. SES를 선택했다고 반드시 SMTP를 써야 하는 것은 아닙니다. 발신 주소/도메인 확인과 계정의 sandbox 상태를 별도로 관리합니다.</p></div></div><details><summary>587의 STARTTLS와 465의 TLS는 어떻게 다른가요?</summary><p>587에서는 SMTP 연결 뒤 <code>STARTTLS</code> 명령으로 TLS로 전환합니다. 465는 연결 시작부터 TLS를 사용합니다. 둘 다 암호화된 메일 전송 경로가 될 수 있습니다. TRACEBACK 설정은 <code>EMAIL_PORT=587</code>과 <code>EMAIL_USE_TLS=true</code>를 사용합니다. AWS는 EC2의 25번 포트 발송을 기본적으로 제한하므로 587 선택에도 실용적인 이유가 있습니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-connect.html">AWS SES 연결 방식</a></p></details></section>
-
-    <section id="options"><p class="eyebrow">DECISION 1 · 발송 경로</p><h2>테스트, SMTP, API 중 어떤 경로를 쓸까?</h2><div class="decision"><article class="card"><h3>콘솔 / 메모리 mailer</h3><p>실제 메일을 보내지 않고 출력하거나 테스트에서 메시지를 수집합니다. 빠르고 무료로 흐름을 확인하지만 수신자·도메인·전달 문제는 검증하지 못합니다.</p><span class="badge chosen">TRACEBACK 로컬·테스트</span></article><article class="card chosen"><h3>SES SMTP · 현재 AWS 선택</h3><p>Django의 표준 SMTP mailer에 SES endpoint와 SMTP 자격 증명을 넣습니다. 구현 연결이 단순합니다. 서버 outbound 587, 발신 identity, sandbox 상태와 SMTP 비밀값을 관리해야 합니다.</p><span class="badge chosen">AWS dev/prod 설계</span></article><article class="card"><h3>SES HTTPS API 또는 다른 메일 서비스</h3><p>SDK/API는 IAM role 또는 서비스 API 키와 공급자 기능을 활용할 수 있습니다. 메일 백엔드 어댑터와 오류·재시도 정책을 별도로 설계해야 합니다. 향후 대량 발송·이벤트 처리 요구가 생기면 비교합니다.</p><span class="badge">대안</span></article></div><p class="caption"><b>TRACEBACK 이유:</b> 초기 인증 메일 규모에서 기존 Django SMTP mailer와 같은 AWS 계정의 SES를 연결하는 경로가 단순합니다. SMTP 비밀번호는 AWS 콘솔 로그인 암호나 GitHub OIDC 자격과 다릅니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html">AWS SES SMTP 문서</a></p></section>
-
-    <section id="timing"><p class="eyebrow">DECISION 2 · 언제 보낼까?</p><h2>요청 중 발송 vs 큐에서 비동기 발송</h2><div class="grid"><article class="card chosen"><h3>요청 처리 중 발송 · 현재 구조</h3><p>별도 작업자·큐가 없어 설정이 적습니다. 대신 SMTP 지연이나 오류가 가입·재전송 요청에 영향을 줄 수 있습니다. Django mailer의 SMTP timeout은 현재 10초입니다.</p></article><article class="card"><h3>작업 큐로 발송 · 확장 선택지</h3><p>요청 응답과 발송을 분리하고 재시도·속도 제한을 운영할 수 있습니다. 큐, 작업자, 중복 발송 방지와 관측 체계가 필요합니다. 현재 문서의 확정 설계는 아니며 필요성이 생길 때 결정합니다.</p></article></div><details><summary>메일 전송 실패는 어떻게 확인하나요?</summary><p>로컬 콘솔 출력은 실제 전달 성공을 증명하지 않습니다. AWS에서는 앱 오류, SES 발송 결과와 발신 identity 상태를 확인하고 실제 수신함에서 링크를 눌러야 합니다. SMTP가 메시지를 받아도 최종 수신함 도착은 별도 문제입니다. production 전에는 재전송, 반송·스팸, 링크 만료를 브라우저에서 검증합니다.</p></details></section>
-
-    <section id="traceback"><p class="eyebrow">TRACEBACK · 하나의 확인 메일 경로</p><h2>이메일 가입은 어디로 돌아오나요?</h2><div class="route"><div class="step"><span class="num">1</span><div><strong>브라우저가 allauth Headless로 가입</strong><small><code>POST /_allauth/browser/v1/auth/signup</code>. 이메일 인증은 필수입니다.</small></div></div><div class="step"><span class="num">2</span><div><strong>allauth → Django mailer</strong><small>로컬은 terminal console, 테스트는 memory, AWS 설정은 SES SMTP를 선택합니다.</small></div></div><div class="step"><span class="num">3</span><div><strong>SES SMTP 587 → 수신자</strong><small>AWS에서는 검증된 발신 identity·리전별 SMTP 자격·outbound 연결과 sandbox 정책이 맞아야 합니다.</small></div></div><div class="step"><span class="num">4</span><div><strong>메일 링크 → React Router 화면 → allauth 확인 API</strong><small><code>FRONTEND_BASE_URL/auth/verify-email/{key}</code>에서 화면을 열고 <code>POST /auth/email/verify</code>로 검증합니다.</small></div></div><div class="step"><span class="num">5</span><div><strong>EmailAddress.verified 확인</strong><small>서버가 인증 상태를 저장합니다. 링크 발송만으로 verified가 되는 것은 아닙니다.</small></div></div></div>
-      <div class="codepair"><div><h3>기본 mailer · AWS용 SMTP</h3><p><code>MAILERS</code>는 Django 6.1의 실제 설정입니다. 서버의 <code>.env</code>에서 host·port·credentials·STARTTLS를 읽습니다. <code>EMAIL_BACKEND</code>만 설정해도 이 정의를 덮어쓰지는 않습니다.</p><p class="source">정확한 발췌 · <a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/base.py#L101-L114">config/settings/base.py 101–114행</a></p></div><div><pre><code>101 │ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@localhost")
+<p class="lead"><b>allauth가 만들고, Django가 넘기고, Amazon SES가 보냅니다.</b> 사용자가 링크를 눌러야 인증이 끝납니다.</p>
+<div class="map" role="img" aria-label="사용자가 가입하면 allauth가 확인 메일을 만들고 Django mailer가 SMTP 또는 API로 발송 서비스에 전달하며 사용자가 링크를 눌러 이메일을 검증합니다"><div class="node"><strong>① 가입 요청</strong><small>브라우저 → Django</small></div><b class="arrow">→</b><div class="node"><strong>② allauth</strong><small>확인 링크·메일 내용</small></div><b class="arrow">→</b><div class="node"><strong>③ Django mailer</strong><small>콘솔 / SMTP / API</small></div><b class="arrow">→</b><div class="node"><strong>④ 발송 서비스</strong><small>SES 또는 다른 제공자</small></div><b class="arrow">→</b><div class="node"><strong>⑤ 사용자</strong><small>링크 클릭 → 검증</small></div></div>
+<section id="terms"><h2>SMTP는 보내는 방법, SES는 보내는 서비스입니다</h2>
+<p>SES는 SMTP와 HTTPS API를 모두 받습니다. 우리는 SMTP를 씁니다.</p>
+<details class="more"><summary>포트 587과 465는 무엇이 다른가요?</summary><div>
+<p>587은 연결한 뒤 암호화로 바꾸고(STARTTLS), 465는 처음부터 암호화합니다. 둘 다 쓸 수 있습니다. 우리는 587입니다. 25번은 AWS가 EC2에서 기본으로 막습니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-connect.html">AWS SES 연결 방식</a></p>
+</div></details></section>
+<section id="options"><h2>로컬에서는 출력만 하고, AWS에서는 SES로 보냅니다</h2>
+<div class="decision"><article class="card"><h3>로컬·테스트</h3><p>실제로 보내지 않고 터미널이나 메모리에서 확인합니다.</p></article><article class="card chosen"><h3>AWS · SES SMTP</h3><p>Django 기본 기능에 주소와 비밀번호만 넣으면 됩니다.</p></article></div>
+<details class="more"><summary>왜 SES API 대신 SMTP인가요?</summary><div>
+<p>메일이 적은 초기에는 Django 기본 기능을 그대로 쓰는 편이 단순하기 때문입니다. API를 쓰면 IAM 권한을 활용할 수 있지만 연결 코드와 재시도 정책이 필요합니다. 대량 발송이 필요해지면 다시 비교합니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html">AWS SES SMTP 문서</a></p>
+</div></details></section>
+<section id="timing"><h2>지금은 가입 요청 중에 바로 보냅니다</h2>
+<p>구조가 단순하지만 메일 서버가 느리면 가입도 느려집니다. 최대 10초 기다립니다.</p>
+<details class="more"><summary>작업 큐로 보내면 무엇이 좋아지나요?</summary><div>
+<p>가입 응답이 빨라지고 실패한 메일을 다시 보낼 수 있습니다. 대신 큐와 작업자를 운영하고 중복 발송을 막아야 합니다. 아직 결정하지 않았습니다.</p>
+</div></details><details class="more"><summary>메일이 갔는지는 어떻게 확인하나요?</summary><div>
+<p><b>실제 받은 편지함에서 링크를 눌러 봐야 합니다.</b> SMTP 성공은 SES가 받았다는 뜻일 뿐입니다. 반송, 스팸, 링크 만료도 확인합니다.</p>
+</div></details></section>
+<section id="traceback"><h2>메일 링크는 우리 화면으로 돌아옵니다</h2>
+<div class="route"><div class="step"><span class="num">1</span><div><strong>가입 요청</strong><small>화면 → allauth</small></div></div><div class="step"><span class="num">2</span><div><strong>메일 발송</strong><small>Django → SES → 사용자</small></div></div><div class="step"><span class="num">3</span><div><strong>링크 클릭</strong><small><code>FRONTEND_BASE_URL/auth/verify-email/{key}</code></small></div></div><div class="step"><span class="num">4</span><div><strong>인증 완료</strong><small>화면이 확인 API를 부르면 <code>verified</code>로 바뀜</small></div></div></div>
+<details class="more"><summary>이 흐름을 만드는 코드 · 3곳</summary><div>
+<p><b>AWS용 메일 설정.</b> 값은 서버의 <code>.env</code>에서 읽습니다.</p><pre><code>101 │ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@localhost")
 102 │ MAILERS = {
 103 │     "default": {
 104 │         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
@@ -38,24 +49,32 @@
 111 │             "timeout": 10,
 112 │         },
 113 │     }
-114 │ }</code></pre></div></div>
-      <div class="codepair"><div><h3>로컬과 테스트의 다른 선택</h3><p>base의 SMTP 설정을 환경별 settings 파일이 덮어씁니다. 로컬은 메일 본문을 콘솔에서 보고, 테스트는 실제 네트워크 대신 메모리에서 검사합니다.</p><p class="source">정확한 발췌 · <a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/local.py#L6">local.py 6행</a> · <a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/test.py#L12">test.py 12행</a></p></div><div><pre><code>local.py 6 │ MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
-test.py 12 │ MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}</code></pre></div></div>
-      <div class="codepair"><div><h3>확인 메일이 가리키는 프런트 주소</h3><p>링크의 도메인은 <code>FRONTEND_BASE_URL</code>에서 옵니다. 실제 확인 요청은 클라이언트가 Headless API에 다시 보냅니다.</p><p class="source">정확한 발췌 · <a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/base.py#L150-L152">base.py 150–152행</a> · <a href="https://github.com/traceback-team/traceback-client/blob/afd7664ce2e1b5d58f8f259b73b352878bdbf0e8/app/lib/auth-api.ts#L34-L36">client auth-api.ts 34–36행</a></p></div><div><pre><code>150 │ HEADLESS_FRONTEND_URLS = {
+114 │ }</code></pre><p class="source"><a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/base.py#L101-L114">config/settings/base.py 101–114행</a></p>
+<p><b>로컬과 테스트 설정</b></p><pre><code>local.py 6 │ MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+test.py 12 │ MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}</code></pre><p class="source"><a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/local.py#L6">local.py 6행</a> · <a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/test.py#L12">test.py 12행</a></p>
+<p><b>메일 링크 주소</b></p><pre><code>150 │ HEADLESS_FRONTEND_URLS = {
 151 │     "account_confirm_email": f"{FRONTEND_BASE_URL}/auth/verify-email/{{key}}",
 152 │     "account_reset_password": f"{FRONTEND_BASE_URL}/auth/password/reset",
 
 34 │ export function verifyEmail(key: string) {
 35 │   return requestAuth("POST", "/auth/email/verify", { key });
-36 │ }</code></pre></div></div>
-    </section>
-
-    <section id="setup"><p class="eyebrow">AWS에서 실제 연결할 때</p><h2>DNS, SES, EC2 설정의 역할을 분리합니다</h2><div class="grid"><article class="card"><h3>발신 identity와 DNS</h3><p>SES 서울 리전에서 발신 이메일 또는 도메인을 확인합니다. 도메인 identity라면 SES가 안내한 DKIM DNS 레코드를 Route 53에 게시하고 상태를 확인합니다. 이 DNS 레코드는 API의 A 레코드와 목적이 다릅니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/verify-addresses-and-domains.html">AWS identity 확인</a></p></article><article class="card"><h3>Sandbox와 수신 대상</h3><p>SES sandbox에서는 검증된 주소·도메인 또는 mailbox simulator에만 보낼 수 있습니다. 임의 사용자에게 보내려면 해당 리전의 production access가 필요합니다. 현재 계정의 승인 여부는 콘솔 재확인 전에는 완료로 표시하지 않습니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html">AWS sandbox 설명</a></p></article><article class="card"><h3>EC2 런타임 비밀값</h3><p><code>/opt/traceback/.env</code>에 <code>DEFAULT_FROM_EMAIL</code>, <code>EMAIL_HOST=email-smtp.ap-northeast-2.amazonaws.com</code>, <code>EMAIL_PORT=587</code>, 리전별 SMTP 사용자·암호, <code>EMAIL_USE_TLS=true</code>를 채웁니다. EC2 outbound 587도 검증합니다. Vercel에는 이 비밀값을 넣지 않습니다.</p></article><article class="card"><h3>실제 브라우저 검증</h3><p>가입 → 메일 수신 → 링크 열기 → 인증 API → 로그인까지 확인합니다. 비밀번호 재설정·재전송도 시험합니다. SMTP 설정만 저장하거나 CI가 통과해도 사용자 수신은 검증되지 않습니다.</p></article></div><details><summary>SES SMTP 자격 증명은 EC2 IAM Role과 같은가요?</summary><p>아닙니다. 현재 선택한 SMTP 경로는 SES 전용 SMTP username/password를 Django가 읽습니다. EC2 IAM Role은 SSM·ECR pull에 쓰고, SES API 방식을 선택한다면 그때 필요한 SES API 권한을 별도로 설계합니다. SMTP 자격은 AWS 계정 로그인 암호나 일반 AWS access key와도 구별합니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html">AWS SMTP 자격 설명</a></p></details></section>
-
-    <section id="readiness"><p class="eyebrow">현재 상태 · 2026-10-04</p><h2>선택은 확정, AWS 발송은 미검증</h2><div class="status"><div><span class="badge chosen">코드·테스트 확인</span><strong>allauth + Django mailer</strong><p>local console, test memory, AWS용 SMTP 설정이 코드에 있습니다.</p></div><div><span class="badge pending">콘솔 확인 필요</span><strong>SES identity·sandbox·SMTP 자격</strong><p>실제 SES 발신 준비가 끝났다고 확인한 기록은 없습니다. 계정·리전을 확인해야 합니다.</p></div><div><span class="badge pending">실사용 대기</span><strong>EC2 .env·HTTPS·수신함</strong><p>서버 앱과 API 443이 준비된 뒤 메일 발송부터 확인 링크까지 검사합니다.</p></div></div><p class="caption">메일 계층이 인증 흐름에서 어느 위치인지 보려면 <a href="auth-session-allauth-guide.html">세션·allauth 가이드</a>로, 배포 순서를 보려면 <a href="2-dev-server-first-deployment.html#launch-order">첫 배포 가이드</a>로 돌아갑니다.</p></section>
-    <footer><a href="index.html">전체 학습 목차</a> · <a href="auth-session-allauth-guide.html">세션·allauth 가이드</a> · <a href="2-dev-server-first-deployment.html#env">서버 환경변수</a><br>코드 발췌 기준: backend 5cd7af4, client afd7664 · AWS 상태는 2026-10-04 저장소 기록 기준이며 SES 콘솔 상태는 재확인 필요</footer>
+36 │ }</code></pre><p class="source"><a href="https://github.com/traceback-team/traceback/blob/5cd7af45d7aa078ce0e071b9ce7cd2689d2d3849/config/settings/base.py#L150-L152">base.py 150–152행</a> · <a href="https://github.com/traceback-team/traceback-client/blob/afd7664ce2e1b5d58f8f259b73b352878bdbf0e8/app/lib/auth-api.ts#L34-L36">client auth-api.ts 34–36행</a></p>
+</div></details></section>
+<section id="setup"><h2>AWS에서 할 일은 네 가지이고, 2번과 4번이 남았습니다</h2>
+<details class="more"><summary>1. 보내는 주소 인증 · 완료</summary><div>
+<p>SES 서울 리전에서 이메일이나 도메인을 인증합니다. 도메인이면 SES가 주는 DKIM 레코드를 Route 53에 넣습니다. API의 A 레코드와는 별개입니다. <code>dev-traceback.com</code> 도메인은 2026-10-16에 인증됐습니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/verify-addresses-and-domains.html">AWS identity 확인</a></p>
+</div></details><details class="more"><summary>2. 아무에게나 보낼 수 있게 승인받기 · 남음</summary><div>
+<p>처음에는 인증한 주소에만 보낼 수 있습니다(sandbox). 리전마다 production access를 신청해야 합니다. 테스트만 한다면 받을 주소를 SES에 인증해도 됩니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html">AWS sandbox 설명</a></p>
+</div></details><details class="more"><summary>3. EC2에 값 넣기 · 완료</summary><div>
+<p><code>/opt/traceback/.env</code>에 넣습니다. Vercel에는 넣지 않습니다.</p><ul><li><code>DEFAULT_FROM_EMAIL</code></li><li><code>EMAIL_HOST=email-smtp.ap-northeast-2.amazonaws.com</code></li><li><code>EMAIL_PORT=587</code>, <code>EMAIL_USE_TLS=true</code></li><li>SES 전용 SMTP 사용자와 비밀번호</li></ul><p>SMTP 비밀번호는 AWS 로그인 암호, Access Key, EC2 역할과 모두 다릅니다. <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html">AWS SMTP 자격 설명</a></p>
+</div></details><details class="more"><summary>4. 실제로 받아 보기 · 남음</summary><div>
+<p>가입 → 메일 수신 → 링크 → 로그인까지 해 봅니다. 재전송과 비밀번호 재설정도 확인합니다.</p>
+</div></details></section>
+<section id="readiness"><h2>보낼 준비는 끝났고, 실제 수신 확인이 남았습니다</h2>
+<ul class="plain-list"><li><b>확인됨:</b> 도메인 인증, SMTP 로그인, EC2 <code>.env</code> 설치</li><li><b>제한:</b> 아직 sandbox라 인증한 주소로만 보낼 수 있습니다</li><li><b>남음:</b> 가입 메일을 실제로 받아 링크를 누르는 확인</li></ul><p class="as-of"><a href="https://github.com/traceback-team/traceback/blob/1323725b27bfc368d5ac664c37d50b2334fd1fdb/docs/deployment.md#L169-L183">2026-10-16 SES 기록</a> 기준 · <a href="2-dev-server-first-deployment.html#launch-order">배포 순서</a></p></section>
+<footer><a href="index.html">전체 학습 목차</a> · <a href="auth-session-allauth-guide.html">세션·allauth 가이드</a> · <a href="2-dev-server-first-deployment.html#env">서버 환경변수</a><br>코드 발췌 기준: backend 5cd7af4, client afd7664 · AWS 상태는 2026-10-16~19 저장소 기록 기준이며 SES 콘솔은 다시 확인하지 않음</footer>
   </main>
   <script>let openedForPrint=[];function savePdf(){openedForPrint=[...document.querySelectorAll('details:not([open])')];openedForPrint.forEach(el=>el.open=true);window.print()}window.addEventListener('afterprint',()=>{openedForPrint.forEach(el=>el.open=false);openedForPrint=[]})</script>
-  <script src="feedback.js" defer></script>
+  <script src="navigation.js?v=5" defer></script>
 </body>
 </html>
