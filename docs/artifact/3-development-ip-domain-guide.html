@@ -29,19 +29,19 @@
   <a href="index.html" class="hub-return extracted-inline-2">← 전체 학습 목차</a>
   <header class="header">
     <div class="intro"><div class="eyebrow">서버 주소</div><h1>서버의 이름과 주소는<br>어떻게 연결될까?</h1><p><b>DNS가 이름을 IP로 바꿔 줍니다.</b> <code>api.dev-traceback.com</code>은 EC2의 고정 IP <code>3.34.78.140</code>을 가리킵니다.</p></div>
-    <div class="stamp">확인 날짜<br><strong>2026년 10월 3일</strong></div>
+    <div class="stamp">확인 날짜<br><strong>2026년 12월 27일</strong></div>
   </header>
   <section class="section" id="now">
-    <div class="sect-head"><h2 id="principle">이름 찾기는 됐고, HTTPS 연결에서 막혀 있습니다</h2></div>
+    <div class="sect-head"><h2 id="principle">이름 찾기부터 API 응답까지 연결됩니다</h2></div>
     <div class="readiness">
       <article class="ready"><b>① 이름 → IP · 확인됨</b><small>Route 53이 EC2의 고정 IP를 알려 줍니다.</small></article>
-      <article class="missing"><b>② 443 연결 · 막힘</b><small>2026-10-04 외부 접속이 거부됐습니다.</small></article>
-      <article class="later"><b>③ 인증서 · 미설정</b><small>발급하고 Nginx에 연결해야 합니다.</small></article>
-      <article class="later"><b>④ API 응답 · 미검증</b><small>Django와 RDS 연결이 필요합니다.</small></article>
+      <article class="ready"><b>② 443 연결 · 확인됨</b><small>Nginx가 HTTPS를 받습니다.</small></article>
+      <article class="ready"><b>③ 인증서 · 확인됨</b><small>Let’s Encrypt에서 받고 자동으로 갱신합니다.</small></article>
+      <article class="ready"><b>④ API 응답 · 확인됨</b><small>Django가 config 요청에 200을 답합니다.</small></article>
     </div>
-    <p>다음 할 일은 <a href="2-dev-server-first-deployment.html#https-sequence">인증서 발급</a>입니다.</p>
+    <p>남은 일은 <a href="2-dev-server-first-deployment.html#steps">메일·Kakao 로그인 검증</a>입니다.</p>
     <details class="more"><summary>DNS가 IP를 알려 주면 사이트도 열리나요?</summary><div>
-<p>아니요. DNS는 주소만 알려 줍니다. 그다음 브라우저가 그 IP에 HTTPS로 따로 연결합니다. 443 포트, 인증서, 앱이 모두 준비돼야 열립니다.</p>
+<p>아니요. 여기서 DNS가 하는 일은 IP를 답하는 것까지입니다. 그다음 브라우저가 그 IP에 HTTPS로 따로 연결합니다. 443 포트, 인증서, 앱이 모두 준비돼야 열립니다.</p>
 </div></details><details class="more"><summary>현재 설정값과 코드</summary><div>
 <dl class="plain">
       <dt>도메인</dt><dd><code>dev-traceback.com</code> · Route 53에 등록</dd>
@@ -89,12 +89,12 @@
 <p>EC2 → Elastic IPs에서 할당한 뒤 Associate로 EC2를 고릅니다. 같은 리전이어야 합니다.</p>
 </div></details><details class="more"><summary>3. A 레코드 만들기 · 완료</summary><div>
 <p>Route 53 → Hosted zones → Create record에 이름 <code>api</code>, 유형 A, 고정 IP를 넣습니다. 밖에서 조회해 같은 IP가 나오는지 확인합니다.</p>
-</div></details><details class="more"><summary>4. HTTPS 연결 확인 · 남음</summary><div>
-<p>인증서와 Nginx, Django를 준비한 뒤 <code>https://api.dev-traceback.com</code>이 응답하는지 봅니다. 지금은 Vercel을 거친 인증 요청이 502입니다. <a href="2-dev-server-first-deployment.html#network-audit">네트워크 설정값</a></p>
+</div></details><details class="more"><summary>4. HTTPS 연결 확인 · 완료</summary><div>
+<p>인증서와 Nginx, Django를 준비한 뒤 <code>https://api.dev-traceback.com</code>이 응답하는지 봅니다. 2026-12-27에 직접 요청과 Vercel을 거친 요청 모두 200이었습니다. <a href="2-dev-server-first-deployment.html#network-audit">네트워크 설정값</a></p>
 </div></details>
     <p id="env"><span id="deploy-flow"></span>환경변수와 배포 과정은 <a href="2-dev-server-first-deployment.html#env">첫 배포 가이드</a>에 있습니다.</p>
   </section>
-  <footer class="foot"><p>AWS 콘솔 값은 바뀔 수 있습니다. 2026-10-03에 도메인, hosted zone, A 레코드, Elastic IP 화면에서 확인했습니다.</p></footer>
+  <footer class="foot"><p>도메인, hosted zone, Elastic IP 화면은 2026-10-03에 확인했고, DNS 답과 HTTPS 응답은 2026-12-27에 다시 확인했습니다.</p></footer>
 </main>
 <script>
   const buttons = [...document.querySelectorAll('[data-ip]')];

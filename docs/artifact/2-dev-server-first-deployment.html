@@ -30,7 +30,7 @@
     <div class="wrap">
       <div class="eyebrow">TRACEBACK · 첫 개발 배포</div>
       <h1>개발 서버 첫 배포와<br>Vercel·RDS 연결 순서</h1>
-      <p><b>GitHub Actions가 만든 이미지를 EC2가 받아 실행합니다.</b> 2026-10-04 기준으로 TLS 인증서가 없어 API 요청은 443 포트에서 막혀 있습니다.</p>
+      <p><b>GitHub Actions가 만든 이미지를 EC2가 받아 실행합니다.</b> 2026-10-19에 첫 배포가 성공했고, 지금은 Vercel을 거친 API 요청도 응답합니다(2026-12-27 확인).</p>
     </div>
   </header>
   <main class="wrap">
@@ -62,17 +62,17 @@
     </section>
 
     <section class="section" id="launch-order">
-      <h2 id="status">지금 막힌 곳은 4번, 인증서와 Nginx 443입니다</h2>
-      <p class="lead">번호는 작업 순서입니다. 앞 칸이 끝나야 다음 칸을 확인할 수 있습니다. <span class="small">2026-10-04 기준</span></p>
-      <div class="launch-key"><span>🟢 확인됨</span><span>🟠 일부만 됨</span><span>🔴 막힘</span></div>
+      <h2 id="status">첫 배포는 끝났고, 로그인 검증이 남았습니다</h2>
+      <p class="lead">번호는 작업 순서입니다. 앞 칸이 끝나야 다음 칸을 확인할 수 있습니다. <span class="small"><a href="https://github.com/traceback-team/traceback/blob/1323725b27bfc368d5ac664c37d50b2334fd1fdb/docs/deployment.md#L311-L319">2026-10-19 배포 기록</a>, 공개 주소는 2026-12-27 확인</span></p>
+      <div class="launch-key"><span>🟢 확인됨</span><span>🟠 남음</span></div>
       <div class="launch-map">
         <article class="done"><strong>주소와 네트워크</strong><p>도메인 → EC2 연결, 80·443 허용</p><a href="3-development-ip-domain-guide.html#setup">IP·DNS →</a></article>
         <article class="done"><strong>EC2 권한·도구</strong><p>SSM, ECR 받기, Docker 설치</p><a href="#cicd-iam">권한 →</a></article>
-        <article class="pending"><strong>RDS·환경변수</strong><p>남음: 앱 DB 계정, <code>.env</code></p><a href="#env">환경변수 →</a></article>
-        <article class="blocked"><strong>인증서와 Nginx</strong><p>HTTP 80은 응답, 443은 거부</p><a href="#https-sequence">HTTPS 순서 →</a></article>
-        <article class="pending"><strong>GitHub → ECR → EC2</strong><p>권한은 준비, 배포는 실행 전</p><a href="#deploy-code">배포 코드 →</a></article>
-        <article class="done"><strong>Vercel 재배포</strong><p>전달은 되지만 API가 502</p><a href="#env">Vercel 변수 →</a></article>
-        <article class="blocked"><strong>로그인 검증</strong><p>앞 단계가 끝나야 가능</p><a href="#steps">최종 검사 →</a></article>
+        <article class="done"><strong>RDS·환경변수</strong><p>앱 DB 계정, <code>.env</code> 설치</p><a href="#env">환경변수 →</a></article>
+        <article class="done"><strong>인증서와 Nginx</strong><p>443 응답, 자동 갱신 확인</p><a href="#https-sequence">HTTPS 순서 →</a></article>
+        <article class="done"><strong>GitHub → ECR → EC2</strong><p>2026-10-19 첫 배포 성공</p><a href="#deploy-code">배포 코드 →</a></article>
+        <article class="done"><strong>Vercel 재배포</strong><p>API config 200 응답</p><a href="#env">Vercel 변수 →</a></article>
+        <article class="pending"><strong>로그인 검증</strong><p>메일·Kakao를 실제 계정으로</p><a href="#steps">최종 검사 →</a></article>
         <article class="pending"><strong>운영 환경</strong><p>개발 검증 뒤 따로 구축</p><a href="#choice">분리 이유 →</a></article>
       </div>
     </section>
@@ -103,13 +103,13 @@
 </div></details><details class="more"><summary>처음부터 다시 설정하려면? · 8단계</summary><div>
 <div class="timeline">
         <article><h3>GitHub Environment를 준비</h3><p>저장소 Settings → Environments → <code>development</code>. 사용 가능한 branch를 <code>development</code> 하나로 제한합니다. workflow가 이 Environment를 지정해야 변수와 보호 설정을 읽습니다.</p></article>
-        <article><h3>private ECR 저장소 생성</h3><p>AWS Seoul → ECR → Private repositories에서 <code>traceback</code> 생성. 태그 변경 불가(immutable), 기본 AES-256 암호화. 현재 repository는 비어 있어 첫 성공 배포 전까지 이미지가 없습니다.</p></article>
+        <article><h3>private ECR 저장소 생성</h3><p>AWS Seoul → ECR → Private repositories에서 <code>traceback</code> 생성. 태그 변경 불가(immutable), 기본 AES-256 암호화. 첫 이미지는 2026-10-19 배포 때 올라갔습니다.</p></article>
         <article><h3>GitHub OIDC provider 생성</h3><p>AWS IAM → Identity providers에 provider URL <code>https://token.actions.githubusercontent.com</code>, audience <code>sts.amazonaws.com</code> 등록. GitHub 실행이 서명한 ID token을 AWS가 검증할 수 있게 연결합니다.</p></article>
         <article><h3>전용 deploy role과 Trust relationship 생성</h3><p>IAM role <code>traceback-development-deploy</code>의 신뢰 대상은 위 OIDC provider 하나로 둡니다. <code>aud=sts.amazonaws.com</code>와 <code>sub=repo:traceback-team/traceback:environment:development</code> 조건으로 scope를 제한했습니다.</p></article>
         <article><h3>최소 권한 policy 연결</h3><p>역할에 ECR push/조회와 SSM 명령 권한만 넣었습니다. ECR 동작은 저장소 <code>traceback</code>에 범위 지정, SSM 전송 대상은 development EC2로 제한합니다. Access Key를 만드는 절차는 없습니다.</p></article>
         <article><h3>GitHub Environment 변수 등록</h3><p><code>AWS_DEPLOY_ROLE_ARN</code>, <code>AWS_REGION</code>, <code>ECR_REPOSITORY</code>, <code>DEVELOPMENT_INSTANCE_ID</code>를 Environment Variables에 저장했습니다. 전부 배포 위치/자원 식별 값이라 secrets가 아니며 `.env.dev.git`은 기록용 목록입니다.</p></article>
         <article><h3>development branch protection 설정</h3><p>PR 병합과 <code>Quality</code>, <code>Test</code> 통과를 요구합니다. 승인 review는 0명, force push와 branch deletion은 차단. 현재 “Do not allow bypassing”는 켜지지 않아 repository 관리자에게 우회 권한이 남아 있습니다.</p></article>
-        <article><h3>남은 EC2 준비를 끝내고 첫 push 검증</h3><p>ECR pull 권한과 Docker/Compose/AWS CLI, Nginx HTTP는 준비했습니다. 남은 것은 런타임 <code>/opt/traceback/.env</code>, RDS 앱 계정, 인증서와 Nginx 443 프록시입니다. 이 선행 작업 뒤 <code>development</code> push에서 OIDC→ECR→SSM 전체 흐름을 확인합니다.</p></article>
+        <article><h3>EC2를 준비하고 첫 push 검증</h3><p>ECR pull 권한, Docker/Compose/AWS CLI, <code>/opt/traceback/.env</code>, RDS 앱 계정, 인증서와 Nginx 443을 먼저 준비합니다. 그 뒤 <code>development</code> push로 OIDC→ECR→SSM 흐름을 확인했습니다(2026-10-19).</p></article>
       </div>
 </div></details><details class="more"><summary>설정 화면 10장 보기 · 2026-10-03 캡처</summary><div>
 <p>누르면 원본 크기로 열립니다. 계정 ID·역할 ARN·EC2 ID는 보이지만 비밀번호와 키는 없습니다.</p>
@@ -178,7 +178,7 @@
       <ul class="plain-list">
         <li><b>SSH 22는 닫혀 있습니다.</b> 관리 접속은 SSM으로 합니다.</li>
         <li><b>나가는 연결은 모두 허용입니다.</b> 동작에는 문제없지만 나중에 좁힐 대상입니다.</li>
-        <li><b>아직 확인하지 않은 것:</b> 네트워크 ACL 규칙, 실제 EC2 → RDS 접속.</li>
+        <li><b>아직 확인하지 않은 것:</b> 네트워크 ACL 규칙</li>
       </ul>
       <details class="more"><summary>실제 설정값 · 2026-10-03 콘솔</summary><div>
 <dl class="plain">
@@ -219,14 +219,14 @@
 </div></details><details class="more"><summary>왜 Django를 바로 공개하지 않나요?</summary><div>
 <p>인증서 갱신, HTTP → HTTPS 이동, 요청 제한을 앞단 한 곳에서 처리하기 위해서입니다. 앱 포트 8000은 EC2 안에서만 열려 있습니다.</p>
 </div></details>
-      <h3 id="https-sequence">HTTPS를 여는 순서: 지금은 ③ 앞입니다</h3>
+      <h3 id="https-sequence">HTTPS는 이 순서로 열었습니다</h3>
       <div class="certificate-path">
         <article><b>① DNS·포트 80 ✓</b><small>도메인이 EC2를 가리킴</small></article>
         <article><b>② 검증 경로 ✓</b><small>임시 HTTP로 응답 확인</small></article>
-        <article><b>③ 인증서 발급</b><small>Certbot이 도메인 소유를 확인</small></article>
-        <article><b>④ 443 열기</b><small>Nginx에 인증서를 연결하고 외부 확인</small></article>
+        <article><b>③ 인증서 발급 ✓</b><small>Certbot이 도메인 소유를 확인</small></article>
+        <article><b>④ 443 열기 ✓</b><small>Nginx에 인증서를 연결하고 외부 확인</small></article>
       </div>
-      <p class="small">저장소의 Nginx 설정은 인증서가 있다고 가정합니다. 발급 전에 켜면 Nginx가 시작되지 않습니다.</p>
+      <p class="small">인증서는 2026-10-16에 발급했고 2026-12-15에 자동 갱신됐습니다. 다시 만들 때는 순서를 지킵니다. 인증서 없이 저장소의 Nginx 설정을 켜면 Nginx가 시작되지 않습니다. <a href="https://github.com/traceback-team/traceback/blob/1323725b27bfc368d5ac664c37d50b2334fd1fdb/docs/deployment.md#L298-L306">발급·갱신 기록</a></p>
       <details class="more"><summary>인증서 발급 명령과 Nginx 설정</summary><div>
 <p><b>1. EC2에서 Nginx와 인증서를 준비합니다.</b> Amazon Linux 2023 기준 예시입니다.</p>
       <div class="code-frame"><div class="code-frame-head"><strong>실행 예시 · Nginx와 인증서 준비</strong><span>예시 행 번호 · 저장소 원본 행과 다름</span></div><pre class="code-sample" aria-label="실행 예시 · Nginx와 인증서 준비"><code><span class="code-row" data-line="1">sudo dnf install -y nginx certbot</span><span class="code-row" data-line="2">sudo mkdir -p /var/www/certbot/.well-known/acme-challenge</span><span class="code-row" data-line="3"># 먼저 아래의 HTTP 전용 임시 설정을 만들고:</span><span class="code-row" data-line="4">sudo nginx -t</span><span class="code-row" data-line="5">sudo systemctl enable --now nginx</span><span class="code-row" data-line="6">sudo certbot certonly --webroot -w /var/www/certbot -d api.dev-traceback.com</span><span class="code-row" data-line="7"># 인증서 발급 후 임시 .conf를 비활성화하고 최종 예시를 설치:</span><span class="code-row" data-line="8">sudo nginx -t</span><span class="code-row" data-line="9">sudo systemctl reload nginx</span><span class="code-row" data-line="10">sudo certbot renew --dry-run</span></code></pre></div>
@@ -234,7 +234,7 @@
       <div class="code-frame"><div class="code-frame-head"><strong>설정 예시 · HTTP 검증 경로</strong><span>관련 템플릿 deploy/nginx/traceback.conf.example 1–32행 · 설명용 발췌 · 원본 행과 일대일로 대응하지 않음 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">원본 파일 열기</a></span></div><pre class="code-sample" aria-label="설정 예시 · HTTP 검증 경로"><code><span class="code-row" data-line="1">server {</span><span class="code-row" data-line="2">    listen 80;</span><span class="code-row" data-line="3">    server_name api.dev-traceback.com;</span><span class="code-row" data-line="4">    location /.well-known/acme-challenge/ {</span><span class="code-row" data-line="5">        root /var/www/certbot;</span><span class="code-row" data-line="6">    }</span><span class="code-row" data-line="7">}</span></code></pre></div>
       <p><b>3. 발급 뒤 최종 설정으로 바꿉니다.</b> 저장소 파일은 자동으로 복사되지 않으므로 <code>/etc/nginx/conf.d/traceback.conf</code>로 직접 옮깁니다.</p>
       <div class="code-frame"><div class="code-frame-head"><strong>설정 예시 · 인증서 경로</strong><span>관련 템플릿 deploy/nginx/traceback.conf.example 1–32행 · 설명용 발췌 · 원본 행과 일대일로 대응하지 않음 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">원본 파일 열기</a></span></div><pre class="code-sample" aria-label="설정 예시 · 인증서 경로"><code><span class="code-row" data-line="1">server_name api.dev-traceback.com;</span><span class="code-row" data-line="2">ssl_certificate /etc/letsencrypt/live/api.dev-traceback.com/fullchain.pem;</span><span class="code-row" data-line="3">ssl_certificate_key /etc/letsencrypt/live/api.dev-traceback.com/privkey.pem;</span><span class="code-row" data-line="4">proxy_pass http://127.0.0.1:8000;</span><span class="code-row" data-line="5">proxy_set_header Host $host;</span><span class="code-row" data-line="6">proxy_set_header X-Forwarded-Proto $scheme;</span></code></pre></div>
-      <p><b>4. 확인합니다.</b> <code>curl -i https://api.dev-traceback.com/_allauth/browser/v1/config</code>. 앱을 배포하기 전에는 200이 아닐 수 있습니다. 자동 갱신과 갱신 뒤 Nginx reload도 확인합니다.</p>
+      <p><b>4. 확인합니다.</b> <code>curl -i https://api.dev-traceback.com/_allauth/browser/v1/config</code>. 지금은 200입니다. 앱을 배포하기 전에는 502가 나옵니다. 자동 갱신과 갱신 뒤 Nginx reload도 확인합니다.</p>
       <p><a href="https://docs.aws.amazon.com/linux/al2023/ug/SSL-on-amazon-linux-2023.html">Amazon Linux 2023 TLS 안내</a> · <a href="https://eff-certbot.readthedocs.io/en/stable/using.html#webroot">Certbot webroot 방식</a></p>
 </div></details><details class="more"><summary>Compose 파일을 왜 두 개 읽나요?</summary><div>
 <p>기본 파일에 운영 설정을 덧씌우기 때문입니다. 최종 결과는 <code>docker compose … config</code>로 봅니다. <b>비밀값도 출력되므로</b> 공개 로그에 붙이지 않습니다.</p>
@@ -304,22 +304,22 @@
     </section>
 
     <section class="section" id="steps">
-      <h2>남은 작업은 이 순서로 합니다</h2>
+      <h2>배포는 이 순서로 했고, 7번이 남았습니다</h2>
       <div class="todo">
       <details class="more"><summary>1. 배포할 코드 확인 · 완료</summary><div>
 <p><code>development</code>의 quality·test가 통과했는지 봅니다. 개발과 운영의 EC2 ID를 섞지 않습니다.</p>
 </div></details><details class="more"><summary>2. EC2 도구와 권한 · 완료</summary><div>
 <p>Docker Engine, Compose v2, AWS CLI v2와 <code>/opt/traceback</code>을 준비합니다. EC2 역할에는 SSM과 ECR 받기 권한이 필요합니다.</p>
-</div></details><details class="more"><summary>3. 앱 DB 계정과 .env · 남음</summary><div>
+</div></details><details class="more"><summary>3. 앱 DB 계정과 .env · 완료</summary><div>
 <p>RDS 마스터 계정 대신 앱 전용 계정을 만듭니다. migration 전에 RDS 백업 지점을 확인합니다. <a href="#env">넣을 값</a></p>
-</div></details><details class="more"><summary>4. 인증서와 Nginx 443 · 남음</summary><div>
+</div></details><details class="more"><summary>4. 인증서와 Nginx 443 · 완료</summary><div>
 <p>인증서를 발급하고 443을 엽니다. Nginx는 원래 Host와 <code>X-Forwarded-Proto: https</code>를 Django에 넘겨야 로그인 쿠키와 CSRF가 맞게 동작합니다. <a href="#https-sequence">HTTPS 순서</a></p>
-</div></details><details class="more"><summary>5. 첫 배포 · 남음</summary><div>
-<p><code>development</code>에 push하면 이미지가 ECR에 올라가고 EC2가 실행합니다. GitHub 설정은 끝나 있습니다.</p>
-</div></details><details class="more"><summary>6. Vercel 연결 · 재배포 완료, 확인 남음</summary><div>
-<p><code>DJANGO_ORIGIN</code>은 적용됐습니다. HTTPS가 열리면 <code>/_allauth</code>, <code>/accounts</code>, <code>/api</code> 전달을 확인합니다.</p>
-</div></details><details class="more"><summary>7. 밖에서 검증 · 남음</summary><div>
-<ul><li><code>/_allauth/browser/v1/config</code>가 200인지</li><li>가입·메일 인증·로그인·로그아웃, Kakao 연결과 해제</li><li>앱 포트 8000이 밖에서 막혀 있는지</li><li>메일을 실제로 보내려면 SES 발신 승인과 도메인 인증</li><li>끝나면 RDS 중지</li></ul>
+</div></details><details class="more"><summary>5. 첫 배포 · 완료</summary><div>
+<p><code>development</code>에 push하면 이미지가 ECR에 올라가고 EC2가 실행합니다. 2026-10-19에 성공했습니다.</p>
+</div></details><details class="more"><summary>6. Vercel 연결 · 완료</summary><div>
+<p><code>DJANGO_ORIGIN</code>을 적용했고 <code>/_allauth</code> 요청이 Django까지 갑니다. <code>/accounts</code>와 <code>/api</code>는 로그인 검증 때 함께 봅니다.</p>
+</div></details><details class="more"><summary>7. 밖에서 검증 · 일부 남음</summary><div>
+<ul><li><b>확인됨:</b> <code>/_allauth/browser/v1/config</code> 200, 앱 포트 8000은 밖에서 연결 안 됨, SES 도메인 인증</li><li><b>남음:</b> 가입·메일 인증·로그인·탈퇴, Kakao 로그인과 연결 해제</li><li><b>메일을 보내기 전에:</b> 받을 주소를 SES에 인증하거나 발송 승인을 받습니다</li><li><b>테스트가 끝나면:</b> RDS 중지</li></ul>
 </div></details>
       </div>
     </section>
