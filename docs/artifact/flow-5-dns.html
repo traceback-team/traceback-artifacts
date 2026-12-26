@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>05 · api.dev-traceback.com을 열면 어떤 순서로 연결될까? · TRACEBACK</title><link rel="stylesheet" href="styles/flow-network.css"></head>
 <body><main><nav class="top" aria-label="문서 탐색"><a href="index.html">← TRACEBACK 전체 구조</a><button type="button" onclick="window.print()">PDF로 저장</button></nav>
-<header class="hero"><p class="eyebrow">TRACEBACK 인프라 구성 · 05 / 05 · 이름을 찾은 뒤 웹 연결</p><h1>DNS부터 API 응답까지</h1><p class="lead">DNS는 <b>IP만 알려 줍니다.</b> 서버에는 요청자가 그 IP로 직접 다시 연결합니다.</p></header>
+<header class="hero"><p class="eyebrow">TRACEBACK 인프라 구성 · 05 / 05 · 이름을 찾은 뒤 웹 연결</p><h1>DNS부터 API 응답까지</h1><p class="lead">DNS는 <b>요청을 전달하지 않습니다.</b> API 주소의 IP를 답할 뿐이고, 서버에는 요청자가 그 IP로 따로 연결합니다.</p></header>
 <section class="panel" aria-labelledby="flow-title"><h2 id="flow-title">주소를 찾은 뒤에 연결이 시작됩니다</h2><ol class="flow" aria-label="Route 53이 웹 요청을 전달하는 것은 아닙니다. DNS가 IP를 알려준 뒤 요청자가 그 IP의 443번 포트에 새 연결을 만듭니다. 서버와 DB까지 정상이어야 API 응답이 완성됩니다."><li class="client"><small>요청자</small><strong>Vercel 또는 브라우저</strong><span>API 도메인 조회</span></li><li class="aws"><small>주소 찾기</small><strong>DNS · Route 53</strong><span>A 레코드 → EIP</span></li><li class="api"><small>암호화 연결</small><strong>EC2 · TLS 443</strong><span>인증서·Nginx 필요</span></li><li class="data"><small>응답</small><strong>Django → RDS</strong><span>API·DB 동작 확인</span></li></ol></section>
 <section class="panel" aria-labelledby="status-title"><h2 id="status-title">DNS는 됐고, HTTPS에서 막혔습니다</h2><p class="status">2026-10-04 기록입니다. 다음은 TLS, Nginx, Django, RDS 순서로 확인해야 합니다.</p></section>
 <section class="config-head"><h2>단계마다 확인한 결과</h2><p>③에서 처음 실패했습니다.</p></section><div class="config-grid">

@@ -52,7 +52,7 @@
 </div></details><details class="more" id="q6-title"><summary>왜 Root, .com, google.com 순서인가요?</summary><div>
 <p><b>각 서버가 바로 아래 담당자만 알기 때문입니다.</b> 한 서버가 모든 주소를 갖고 있지 않습니다. 이름은 오른쪽부터 읽습니다.</p>
         <div class="plain-tree" aria-label="Root부터 www.google.com까지의 담당 정보"><div><b>Root .</b><small>.com 담당 DNS를 알려줌</small></div><div><b>.com TLD</b><small>google.com 담당 DNS를 알려줌</small></div><div><b>google.com 권한 DNS</b><small>www의 레코드를 답함</small></div><div><b>www.google.com</b><small>A 레코드 = IPv4 예시</small></div></div>
-        <p><b>권한 DNS</b>는 마지막에 실제 IP를 답하는 서버입니다. <b>TLD</b>는 <code>.com</code>, <code>.kr</code> 같은 이름 끝부분입니다.</p>
+        <p><b>권한 DNS</b>는 자기가 맡은 구역의 원본 레코드를 답하는 서버입니다. Root와 .com도 각자 구역의 권한 DNS이고, 이 그림에서는 google.com의 권한 DNS가 마지막에 IP를 답합니다. <b>TLD</b>는 <code>.com</code>, <code>.kr</code> 같은 이름 끝부분입니다.</p>
 </div></details><details class="more" id="qpacket-title"><summary>누가 누구에게 묻나요? · 재귀와 반복</summary><div>
 <ul><li><b>재귀:</b> 내 컴퓨터가 Resolver에게 "끝까지 찾아 달라"고 맡깁니다.</li><li><b>반복:</b> Resolver가 Root, .com, 권한 DNS에 직접 하나씩 묻습니다.</li></ul>
         <p>질문은 서버 IP의 53번 포트로 보냅니다. 묻는 이름이 <code>QNAME</code>, 레코드 종류가 <code>QTYPE</code>입니다.</p>

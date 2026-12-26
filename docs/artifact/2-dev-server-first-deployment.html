@@ -298,7 +298,7 @@
         <button type="button" data-choice="two" aria-pressed="false">② 현재 dev를 prod로 전환</button>
         <button type="button" data-choice="three" aria-pressed="false">③ EC2 한 대에서 dev/prod 공존</button>
       </div>
-      <p id="choice-result" class="notice" aria-live="polite"><span class="decision">추천 · 현재 방식</span><br>개발 배포가 실패해도 운영에 영향이 없습니다. 운영 서버 비용은 공개할 때부터 듭니다.</p>
+      <p id="choice-result" class="notice" aria-live="polite"><span class="decision">추천 · 현재 방식</span><br>개발 배포가 실패해도 운영에 영향이 없습니다. 운영 서버는 나중에 만들어 비용을 미룹니다. 공개 전이라도 서버를 켜면 요금이 듭니다.</p>
       <h3 id="cost">비용: RDS는 멈춰도 저장 요금이 남습니다</h3>
       <ul class="plain-list"><li>지금은 EC2 1대와 RDS 1대만 둡니다. 로드 밸런서와 NAT Gateway는 없습니다.</li><li>RDS 추정액은 인스턴스와 20GiB 저장소만 월 20.87달러입니다.</li><li>AWS 크레딧은 지출 한도가 아닙니다. Budget 알림을 켭니다.</li></ul>
     </section>
@@ -355,7 +355,7 @@
     const options=[...document.querySelectorAll("[data-option]")];
     const result=document.getElementById("choice-result");
     const summaries={
-      one:"<span class=\"decision\">추천 · 현재 방식</span><br>개발 배포가 실패해도 운영에 영향이 없습니다. 운영 서버 비용은 공개할 때부터 듭니다.",
+      one:"<span class=\"decision\">추천 · 현재 방식</span><br>개발 배포가 실패해도 운영에 영향이 없습니다. 운영 서버는 나중에 만들어 비용을 미룹니다. 공개 전이라도 서버를 켜면 요금이 듭니다.",
       two:"<span class=\"decision\">작업이 많음</span><br>서버 비용은 아끼지만 테스트할 곳이 없어집니다. 개발 코드가 운영으로 가지 않게 배포 설정도 먼저 바꿔야 합니다.",
       three:"<span class=\"decision\">위험을 공유함</span><br>서버 한 대 값으로 둘 다 운영하지만 CPU·메모리와 장애를 함께 겪습니다. 포트·도메인·DB·배포를 직접 나눠야 합니다."
     };
