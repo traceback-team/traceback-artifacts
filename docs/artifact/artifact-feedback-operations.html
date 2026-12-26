@@ -16,7 +16,8 @@
       <p class="eyebrow">TRACEBACK · artifact operations</p>
       <h1>공개 문서에서 의견을 남기고,<br>Claude Code에서 수정 결정하기</h1>
       <p class="lede">iPad에서 HTML 전체 맥락을 읽다가 위치와 의견을 적고, 나중에 Claude Code에서 그 기록을 열어 수정 여부를 결정하는 설정 지도입니다. 게시·저장 구성은 2026년 10월 8일에 확인했고, 수정 단계는 2026년 12월 26일에 Claude Code 기준으로 바꿨습니다.</p>
-      <div class="status-line" aria-label="현재 구성 핵심">
+      <p class="cost"><strong>2026-12-26 종료:</strong> 의견 저장 기능은 더 이상 쓰지 않습니다. Cloudflare Worker를 삭제하고 문서의 의견 버튼과 Worker 코드를 제거했습니다. 문서는 계속 GitHub Pages로 게시합니다. 아래는 운영 당시의 구성 기록입니다.</p>
+      <div class="status-line" aria-label="운영 당시 구성 핵심">
         <span>공개 읽기 · GitHub Pages</span><span>공개 의견 · 같은 GitHub 저장소</span><span>저장 권한 · oscar2272만</span><span>수정 결정 · Claude Code에서 수동</span>
       </div>
     </header>
@@ -195,7 +196,7 @@ if origin:
               <div class="screen-body"><div class="screen-title">의견을 저장했습니다</div><p class="screen-help">의견 파일은 공개 저장소의 feedback/에 있습니다. Claude Code 세션은 아직 시작되지 않았습니다.</p><div class="ui-row"><strong>모든 의견을 한 번에 검토</strong><span class="mock-button">요청 복사</span></div><div class="ui-row"><strong>이번 의견만 검토</strong><span>접어서 선택</span></div><div class="ui-row"><strong>다음 단계</strong><span>Claude Code 열기 → 새 세션에 붙여넣기 → 보내기</span></div></div>
               <div class="screen-caption">나중에 돌아와도 의견 양식의 <code>/handoff</code> 링크에서 전체 의견 요청문을 다시 만들 수 있습니다. Pages나 Worker가 작업을 자동 제출하지는 않습니다.</div>
             </div>
-            <div class="code-card"><header><span>한 번에 요청하는 문구 · index.js 246–248행 · 2026-12-26</span><a href="https://github.com/traceback-team/traceback-artifacts/blob/main/feedback-worker/src/index.js">main의 현재 파일 보기</a></header><pre><code>function batchPrompt(recent = "") {
+            <div class="code-card"><header><span>한 번에 요청하는 문구 · index.js 246–248행 · 2026-12-26</span><a href="https://github.com/traceback-team/traceback-artifacts/blob/1433a1daf036116d9ee05f7171b14e05ca567dce/feedback-worker/src/index.js#L246-L248">확인한 revision에서 보기</a></header><pre><code>function batchPrompt(recent = "") {
   return `traceback-team/traceback-artifacts의 feedback/*.json을 모두 읽어 주세요.${recent} 각 의견의 document_url, section_id, location, comment, document_revision을 확인하고 현재 HTML 및 관련 원본 코드와 비교하세요. 원본 코드 저장소를 읽을 수 없으면 구현 설명은 미확인으로 표시하세요. 중복되거나 이미 반영된 의견은 구분하고, 타당한 의견만 한 번의 아티팩트 변경으로 정리해 주세요. CLAUDE.md와 auth-flow-visualizer 스킬을 따르고 python3 scripts/verify_site.py 및 좁은 화면과 데스크톱 화면을 확인하세요. 변경 이유와 반영하지 않은 의견을 설명하고 문서 PR을 만들어 주세요. 자동 병합은 하지 마세요.`;
 }</code></pre><p>Worker는 요청문을 만들어 복사를 돕습니다. Claude Code에 보내는 행위는 사용자에게 남겨 저장 API와 수정 작업을 분리합니다.</p></div>
             <div class="code-card"><header><span>정확한 코드 발췌 · index.js 211–219행</span><a href="https://github.com/traceback-team/traceback-artifacts/blob/55287f3374e9752c4ac9b3171feb7e6c95cba137/feedback-worker/src/index.js#L211-L219">확인한 revision에서 보기</a></header><pre><code>async function submit(request, env, url) {
@@ -220,7 +221,7 @@ if origin:
         <div class="state ok"><span class="pill">실제 저장 확인</span><h3>Worker와 공개 의견</h3><p>조직 App 설치 뒤 Worker를 배포했고, 소유자 로그인으로 <code>feedback/420fb0e8-4448-4c3e-a70d-d674fef43d1b.json</code> 쓰기를 확인했습니다. 익명 저장은 실서버 401입니다.</p></div>
         <div class="state partial"><span class="pill gold">코드·테스트 확인</span><h3>다른 사용자 거부</h3><p>다른 GitHub ID 로그인 403과 저장 거부를 자동 테스트했습니다. 실제 다른 계정으로 로그인하는 검사는 수행하지 않았습니다.</p></div>
         <div class="state ok"><span class="pill">실배포 확인</span><h3>Pages와 iPad 경로</h3><p>첫 배포 SHA <code>a8556579e4eb</code>에서 의견 버튼과 <code>#auth</code> 절 전달을 확인했습니다. 단일 저장소 전환 뒤 새 공개 안내 양식과 저장 완료 화면을 834px 폭에서 확인했습니다.</p></div>
-        <div class="state pending"><span class="pill gray">아직 확인 전</span><h3>Claude Code 전환</h3><p>요청문과 링크는 코드와 자동 테스트로 확인했습니다. Worker 재배포와 웹 세션에서의 실제 의견 읽기는 확인해야 합니다.</p></div>
+        <div class="state pending"><span class="pill gray">종료</span><h3>Claude Code 전환</h3><p>요청문과 링크는 자동 테스트까지만 확인했습니다. 웹 세션에서 실제 의견을 읽는 검사는 하지 않은 채 2026-12-26에 기능을 종료했습니다.</p></div>
       </div>
     </section>
 
@@ -274,6 +275,6 @@ if origin:
       print.addEventListener("click", function () { window.print(); });
     }());
   </script>
-  <script src="feedback.js" defer></script>
+  <script src="navigation.js?v=3" defer></script>
 </body>
 </html>
