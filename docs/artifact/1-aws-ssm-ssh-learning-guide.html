@@ -28,81 +28,81 @@
   <main>
     <a href="index.html" class="hub-return extracted-inline-2">← 전체 학습 목차</a>
     <header class="hero">
-      <p class="eyebrow">접속 설정을 하면서 원리 배우기</p>
+      <p class="eyebrow">EC2 접속</p>
       <h1>EC2에는 어떻게 접속할까?</h1>
-      <p>우리 프로젝트가 무엇인지 먼저 보려면 <a href="flow-1-system.html">TRACEBACK 스토어의 전체 구성 그림</a>을 여세요. 이 심화 문서는 네트워크 접속 방식과 AWS 권한을 구분한 뒤 SSH와 SSM을 비교하고, 실제 명령 및 이전에 관찰한 상태를 설명합니다.</p>
-      <p>여기서 접속하려는 대상은 <b>AWS에 있는 원격 EC2 컴퓨터</b>입니다. SSH는 내 Mac/PC가 그 EC2의 SSH 프로그램(보통 22번 포트)에 새 연결을 엽니다. SSM Session Manager는 내 Mac/PC와 EC2 안의 Agent가 AWS 세션 서비스를 통해 입력과 결과를 주고받습니다. 아래에서 먼저 “누가 누구에게” 연결하는지부터 설명합니다.</p>
-      <div class="hero-flow" role="img" aria-label="원격 EC2 셸에 들어가는 두 경로: SSH는 내 컴퓨터에서 대상 EC2의 TCP 22로, SSM Session Manager는 사용자와 대상 EC2 Agent가 AWS 세션 서비스를 통해 통신"><span>SSH: 내 Mac/PC</span><b>→</b><span>원격 EC2 · TCP 22</span><b>│</b><span>SSM: 내 Mac/PC ↔ AWS 세션 서비스 ↔ 원격 EC2 Agent</span></div>
-      <nav class="hero-nav" aria-label="문서 목차">
-        <a href="#journey">전체 접속 지도</a><a href="#network">네트워크 기초</a><a href="#aws-terms">AWS 구조·권한</a><a href="#path">연결 그림</a><a href="#steps">설정 순서</a><a href="#troubleshooting">문제 해결</a>
-      </nav>
+      <p><b>SSM으로 접속합니다.</b> SSH용 22번 포트를 열지 않습니다. EC2 안의 Agent가 먼저 AWS로 연결하고, AWS가 내 터미널과 이어 줍니다.</p>
     </header>
 
     <section id="journey">
-      <span class="tag">이 문서의 전체 지도</span>
-      <h2>내 터미널에서 원격 EC2 셸까지, 한 경로를 확대해 읽습니다</h2>
-      <p class="lead">아래 가운데 줄이 <b>SSM(AWS Systems Manager)의 Session Manager 셸 접속</b>입니다. 내 Mac/PC에서 쓰는 사람의 AWS 권한, AWS 세션 서비스, 원격 EC2 안의 Agent와 네트워크 경로가 맞아야 EC2의 셸이 열립니다. 이 문서의 나머지 섹션은 각각 이 줄의 일부를 확대합니다.</p>
-      <div class="journey-lane" role="img" aria-label="사용자 터미널과 AWS 신원, Session Manager, EC2 SSM Agent, Linux 셸로 이어지는 접속 흐름">
-        <div class="journey-node"><strong>① 내 터미널</strong><small>AWS CLI·사람의 임시 자격 증명</small></div><span class="journey-arrow" aria-hidden="true">→</span>
-        <div class="journey-node"><strong>② AWS 권한</strong><small>대상 EC2에 StartSession 허용?</small></div><span class="journey-arrow" aria-hidden="true">→</span>
-        <div class="journey-node"><strong>③ Session Manager</strong><small>양방향 세션 채널 생성</small></div><span class="journey-arrow" aria-hidden="true">↔</span>
-        <div class="journey-node"><strong>④ EC2 Agent</strong><small>EC2 역할·HTTPS 443 출구</small></div><span class="journey-arrow" aria-hidden="true">→</span>
-        <div class="journey-node"><strong>⑤ 서버 셸</strong><small>명령 입력과 결과 확인</small></div>
+      <h2 id="path">SSH는 EC2로 들어가고, SSM은 EC2가 먼저 나옵니다</h2>
+      <div class="tabs" role="tablist" aria-label="접속 방식 선택">
+        <button id="tab-ssm" role="tab" aria-selected="true" aria-controls="panel-ssm" tabindex="0">SSM · TRACEBACK이 쓰는 방식</button>
+        <button id="tab-ssh" role="tab" aria-selected="false" aria-controls="panel-ssh" tabindex="-1">SSH · 비교</button>
       </div>
-      <p class="caption">③↔④ 통신은 서버 Agent가 AWS 서비스로 나가는 경로를 사용합니다. 사용자 PC가 EC2의 SSH 22번 포트에 접속하는 경로가 아닙니다. TRACEBACK은 이 SSM 경로를 사용합니다.</p>
-      <div class="journey-options">
-        <article><b>다른 접속 경로 · SSH와 Bastion</b><p>내 컴퓨터 → SSH 22 → 서버. 대상이 사설망에 있으면 <b>내 컴퓨터 → Bastion(점프 서버) → 사설 서버</b>처럼 중간 서버를 둘 수 있습니다. Bastion은 여기서 <em>접속 경로</em>의 선택지입니다. 웹 요청, DB 요청, GitHub 배포의 필수 단계가 아닙니다. <a href="#bastion">TRACEBACK 선택 보기</a></p></article>
-        <article><b>SSM 경로의 네트워크 선택</b><p>Agent가 AWS에 나갈 때 공개 인터넷 경로 또는 VPC Endpoint 같은 사설 경로를 쓸 수 있습니다. 이 선택은 ④의 <em>출구</em>를 바꾸며 사용자 인증·세션 권한을 대체하지 않습니다. <a href="#vpc-endpoints">두 출구 비교하기</a></p></article>
-        <article><b>두 방식을 결합할 수도 있음</b><p>내 컴퓨터 → SSM → Bastion → 사설 서버. 이때 SSM은 <em>중간 서버에 들어가는 첫 연결</em>이고, Bastion은 그 뒤 사설망의 다른 대상에 접근하는 점프 서버입니다. 대상 서버 자체가 SSM 관리 대상이라면 직접 세션을 열 수도 있습니다. <a href="#bastion">혼합 경로 보기</a></p></article>
+      <div id="panel-ssh" role="tabpanel" aria-labelledby="tab-ssh" hidden>
+        <div class="diagram-wrap">
+          <svg class="diagram" viewBox="0 0 980 250" role="img" aria-labelledby="ssh-title ssh-desc">
+            <title id="ssh-title">전통적인 SSH 접속 흐름</title><desc id="ssh-desc">사용자 컴퓨터가 인터넷을 거쳐 EC2의 공인 주소 TCP 22에 직접 새 연결을 시작합니다. 보안 그룹 인바운드 22 허용과 SSH 키 인증이 필요합니다.</desc>
+            <defs><marker id="arrow-ssh" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#176b87"/></marker><marker id="arrowGreen-ssh" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#26735c"/></marker></defs>
+            <rect class="box netbox" x="25" y="69" width="205" height="106"/><text class="label" x="127" y="105" text-anchor="middle">내 컴퓨터</text><text class="small" x="127" y="132" text-anchor="middle">SSH 클라이언트 + 개인 키</text>
+            <rect class="box" x="380" y="69" width="205" height="106"/><text class="label" x="482" y="105" text-anchor="middle">인터넷 / 네트워크</text><text class="small" x="482" y="132" text-anchor="middle">TCP 연결 목적지: 22</text>
+            <rect class="box awsbox" x="735" y="69" width="220" height="106"/><text class="label" x="845" y="105" text-anchor="middle">개발 EC2</text><text class="small" x="845" y="132" text-anchor="middle">SG 인바운드 22 + sshd</text>
+            <path class="arrow" marker-end="url(#arrow-ssh)" d="M230 121 H370"/><path class="arrow" marker-end="url(#arrow-ssh)" d="M585 121 H725"/><text class="small" x="482" y="213" text-anchor="middle">새 연결을 내 컴퓨터가 시작</text>
+          </svg>
+        </div>
+        <p>EC2 주소, 22번 포트 허용, 사용자명과 개인 키가 필요합니다.</p>
       </div>
-      <div class="reading-route" aria-label="전체 지도에서 이어지는 학습 순서"><a href="#network">① 통신 용어</a><a href="#aws-terms">② AWS 신원·서비스</a><a href="#path">③ SSH/SSM 경로</a><a href="#steps">④ 로컬 접속</a><a href="#current-state">⑤ TRACEBACK 상태</a><a href="#vpc-endpoints">⑥ 출구 선택</a><a href="#bastion">⑦ Bastion 대안</a><a href="#troubleshooting">⑧ 실패 진단</a></div>
-    </section>
-
-    <section id="network">
-      <p class="handoff">앞의 전체 지도에 나온 ① 내 컴퓨터와 ④ 접속 대상 EC2가 어떻게 통신하는지부터 봅니다. 이 절은 AWS 제품 이름보다 먼저 알아야 하는 일반 네트워크 개념입니다.</p>
-      <span class="tag">일반 네트워크 지식 · 처음부터</span>
-      <h2>누가 누구에게 연결하는지부터 정합니다</h2>
-      <p class="lead"><b>이 문서에서 “내 컴퓨터”는 명령을 입력하는 사용자의 Mac/PC, “접속 대상 서버”는 AWS에서 실행 중인 원격 EC2 인스턴스</b>를 뜻합니다. “서버”는 특정 제품명이 아니라 요청을 받는 역할입니다. 내 Mac에서 웹 개발 서버를 켜고 브라우저가 <code>localhost</code>로 접속하면 그때는 내 Mac이 서버 역할을 합니다. 아래 SSH·SSM 설명의 대상은 그 로컬 서버가 아니라 <b>원격 EC2</b>입니다.</p>
-      <dl class="starter-terms">
-        <div><dt>클라이언트 · 서버</dt><dd>연결을 요청하는 쪽과 그 요청을 받는 쪽입니다. SSH 예시에서는 내 Mac의 <code>ssh</code> 프로그램이 클라이언트, 원격 EC2의 <code>sshd</code> 프로그램이 서버입니다. 같은 컴퓨터도 다른 상황에서는 서버가 될 수 있습니다.</dd></div>
-        <div><dt>IP 주소 · 도메인 · localhost</dt><dd>IP는 통신할 컴퓨터의 숫자 주소, 도메인은 그 주소를 찾기 위한 이름입니다. <code>localhost</code>는 지금 명령을 실행하는 <b>바로 그 컴퓨터 자신</b>을 가리킵니다. 내 Mac에서의 localhost와 EC2 안에서의 localhost는 서로 다릅니다.</dd></div>
-        <div><dt>TCP · 포트</dt><dd>TCP는 두 컴퓨터의 프로그램이 연결을 맺어 데이터를 주고받는 방식입니다. IP가 컴퓨터를 가리킨다면 포트 번호는 그 컴퓨터 안에서 받을 프로그램을 고릅니다. <code>EC2_IP:22</code>는 EC2의 22번 포트에서 듣는 SSH 프로그램을 뜻합니다.</dd></div>
-        <div><dt>HTTP · HTTPS</dt><dd>HTTP는 브라우저가 웹페이지나 API를 요청하고 응답받을 때 사용하는 규칙입니다. HTTPS는 그 HTTP 통신을 <b>TLS(전송 내용을 암호화하는 기술)</b>로 보호합니다. 보통 목적지 포트는 HTTP 80, HTTPS 443입니다. SSH는 웹페이지 요청이 아니라 원격 명령을 위한 다른 규칙이고 보통 목적지 포트 22를 씁니다.</dd></div>
-        <div><dt>SSH · 셸</dt><dd>SSH(Secure Shell)는 다른 컴퓨터의 셸에 암호화해 접속하는 규칙입니다. 셸은 <code>ls</code>, <code>pwd</code> 같은 명령을 실행하는 프로그램입니다. 내 Mac 터미널에 명령을 쓰면 Mac의 셸에서 실행되고, EC2 접속 뒤에는 EC2의 셸에서 실행됩니다.</dd></div>
-        <div><dt>터미널 · CLI</dt><dd>터미널은 명령을 입력하고 결과를 보는 화면입니다. CLI(Command Line Interface)는 그 화면에서 <code>ssh</code>, <code>aws</code>처럼 글자 명령으로 프로그램을 조작하는 방식입니다.</dd></div>
-        <div><dt>공개 키 · 개인 키</dt><dd>SSH 키 인증 예시에서 <b>공개 키는 접속 대상인 원격 EC2의 Linux 사용자 계정</b>(예: <code>ec2-user</code>)의 <code>~/.ssh/authorized_keys</code>에 등록합니다. <b>개인 키는 접속을 시작하는 내 Mac/PC에만</b> 보관합니다. Mac의 SSH 클라이언트가 개인 키를 사용해 자신을 증명하고, EC2의 SSH 서버가 등록된 공개 키로 검사합니다. SSM Session Manager 셸 접속에는 이 SSH 키 쌍이 필요하지 않습니다.</dd></div>
+      <div id="panel-ssm" role="tabpanel" aria-labelledby="tab-ssm">
+        <div class="diagram-wrap">
+          <svg class="diagram" viewBox="0 0 980 320" role="img" aria-labelledby="ssm-title ssm-desc">
+            <title id="ssm-title">Session Manager 접속 흐름</title><desc id="ssm-desc">사용자는 IAM Identity Center로 인증한 AWS CLI에서 세션 시작을 요청합니다. EC2 안의 SSM Agent는 아웃바운드 TLS HTTPS 포트 443으로 Systems Manager에 연결합니다. 서비스가 두 쪽 세션을 이어주므로 EC2 인바운드 22는 필요하지 않습니다.</desc>
+            <defs><marker id="arrow-ssm" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#176b87"/></marker><marker id="arrowGreen-ssm" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#26735c"/></marker></defs>
+            <rect class="box netbox" x="20" y="90" width="210" height="112"/><text class="label" x="125" y="124" text-anchor="middle">내 컴퓨터</text><text class="small" x="125" y="151" text-anchor="middle">AWS CLI + SSO 로그인</text><text class="small" x="125" y="174" text-anchor="middle">Session Manager plugin</text>
+            <rect class="box awsbox" x="375" y="51" width="230" height="176"/><text class="label" x="490" y="91" text-anchor="middle">AWS Systems Manager</text><text class="small" x="490" y="120" text-anchor="middle">IAM 권한을 확인</text><text class="small" x="490" y="146" text-anchor="middle">세션 채널을 연결</text><text class="small" x="490" y="184" text-anchor="middle">서울 Region</text>
+            <rect class="box awsbox" x="750" y="90" width="210" height="112"/><text class="label" x="855" y="124" text-anchor="middle">개발 EC2</text><text class="small" x="855" y="151" text-anchor="middle">SSM Agent</text><text class="small" x="855" y="174" text-anchor="middle">instance profile 권한</text>
+            <path class="arrow" marker-end="url(#arrow-ssm)" d="M230 120 H365"/><text class="small" x="296" y="102" text-anchor="middle">StartSession 요청</text>
+            <path class="return" marker-end="url(#arrowGreen-ssm)" d="M750 172 H615"/><text class="small" x="680" y="196" text-anchor="middle">Agent → AWS</text><text class="small" x="680" y="216" text-anchor="middle">TLS 443 나감</text>
+            <path class="arrow" marker-end="url(#arrow-ssm)" d="M605 145 H740"/><path class="return" marker-end="url(#arrowGreen-ssm)" d="M375 179 H240"/>
+            <text class="small" x="490" y="278" text-anchor="middle">EC2 인바운드 TCP 22 없이 셸 세션 연결</text>
+          </svg>
+        </div>
+        <p>들어오는 포트를 열 필요가 없습니다. 대신 EC2가 AWS의 443 포트로 나갈 수 있어야 합니다.</p>
+      </div>
+      <details class="more"><summary>SSM이 SSH를 대신 전달하는 건가요?</summary><div>
+<p>아니요. <code>start-session</code>은 SSH와 다른 별도 통로로 셸을 엽니다. SSH를 SSM 안으로 보내는 기능도 따로 있지만 여기서는 쓰지 않습니다. <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html">AWS 설명</a></p>
+</div></details><details class="more" id="network"><summary>기본 용어가 낯설다면 · 7개</summary><div>
+<dl class="plain">
+        <dt>클라이언트 · 서버</dt><dd>연결을 요청하는 쪽과 받는 쪽</dd>
+        <dt>IP · 도메인</dt><dd>컴퓨터의 숫자 주소와 그 주소를 찾는 이름</dd>
+        <dt>localhost</dt><dd>명령을 실행하는 바로 그 컴퓨터. Mac과 EC2에서 서로 다릅니다</dd>
+        <dt>포트</dt><dd>컴퓨터 안에서 받을 프로그램의 번호. SSH 22, HTTP 80, HTTPS 443</dd>
+        <dt>셸 · CLI</dt><dd>명령을 실행하는 프로그램과, 글자 명령으로 조작하는 방식</dd>
+        <dt>공개 키 · 개인 키</dt><dd>SSH용. 공개 키는 EC2에, 개인 키는 내 컴퓨터에만 둡니다</dd>
+        <dt>인바운드 · 아웃바운드</dt><dd>EC2 기준으로 들어오는 연결과 나가는 연결</dd>
       </dl>
-      <div class="journey-lane" aria-label="내 Mac에서 원격 EC2로 SSH 연결을 시작하는 예시">
-        <div class="journey-node"><strong>내 Mac · SSH 클라이언트</strong><small>명령 입력, 개인 키 보관, 새 연결 시작</small></div><span class="journey-arrow" aria-hidden="true">→</span>
-        <div class="journey-node"><strong>인터넷 또는 사설망</strong><small>EC2의 IP 주소로 연결 데이터 전달</small></div><span class="journey-arrow" aria-hidden="true">→</span>
-        <div class="journey-node"><strong>원격 EC2 · SSH 서버</strong><small>목적지 TCP 22, 공개 키 검사, 셸 제공</small></div>
-      </div>
-      <p class="caption">이 화살표는 <b>새 연결을 시작하는 방향</b>입니다. 연결이 열리면 EC2의 명령 결과가 같은 연결을 따라 내 Mac으로 돌아옵니다. EC2가 외부에서 직접 닿지 않는 사설 IP만 가진다면 VPN(내 컴퓨터를 사설망에 연결하는 방식)이나 <a href="#bastion">Bastion(중간 접속 서버)</a> 같은 경로를 쓸 수 있습니다. <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/replacing-key-pair.html">AWS: EC2 Linux 공개 키 위치</a></p>
-      <div class="split">
-        <article class="card network">
-          <h3>SSH와 HTTPS는 같은 접속인가요?</h3>
-          <p>둘 다 TCP 연결을 사용할 수 있지만 <b>목적과 대화 규칙</b>이 다릅니다. 내 Mac의 브라우저가 사이트를 열면 웹 서버에 <b>HTTPS 요청(보통 443)</b>을 보냅니다. 내 Mac의 터미널에서 <code>ssh ec2-user@EC2_IP</code>를 실행하면 EC2의 SSH 서버에 <b>셸 접속(보통 22)</b>을 요청합니다. SSM Agent가 AWS에 HTTPS 443으로 나가는 것은 <b>SSM 서비스와 통신하기 위해서</b>이며, 브라우저가 TRACEBACK 웹사이트를 여는 것과는 다른 연결입니다.</p>
-        </article>
-        <article class="card network">
-          <h3>인바운드·아웃바운드는 누구 기준인가요?</h3>
-          <p><b>항상 규칙을 붙인 컴퓨터 기준</b>입니다. 내 Mac이 EC2의 SSH 22번으로 새 연결을 열면 EC2에는 <b>인바운드</b>입니다. 반대로 EC2의 SSM Agent가 AWS SSM 서비스의 443번으로 새 연결을 열면 EC2에는 <b>아웃바운드</b>입니다. 이 문서에서 “인바운드 22”와 “아웃바운드 443”은 접속 대상 <b>EC2의 보안 그룹(AWS가 EC2에 붙이는 방화벽 규칙)</b>을 기준으로 말합니다.</p>
-        </article>
-      </div>
-      <div class="journey-lane" aria-label="EC2 SSM Agent의 아웃바운드 요청과 같은 연결의 응답">
-        <div class="journey-node"><strong>원격 EC2 · SSM Agent</strong><small>AWS SSM 서비스의 443번으로 새 연결 시작</small></div><span class="journey-arrow" aria-hidden="true">→</span>
-        <div class="journey-node"><strong>AWS SSM 서비스</strong><small>EC2가 시작한 연결에 응답</small></div><span class="journey-arrow" aria-hidden="true">↩</span>
-        <div class="journey-node"><strong>원격 EC2가 응답 수신</strong><small>이미 열린 연결로 결과가 돌아옴</small></div>
-      </div>
-      <details class="learning"><summary>EC2에 인바운드 443 규칙이 없어도 SSM의 응답은 왜 돌아오나요?</summary><p>EC2가 AWS SSM 서비스로 <b>먼저</b> 연결을 열면, EC2의 보안 그룹은 그 연결을 기억합니다. AWS가 같은 연결로 돌려보내는 데이터는 “AWS가 EC2에 새로운 연결을 여는 것”과 다릅니다. AWS 보안 그룹은 이렇게 연결 상태를 추적하므로 허용된 아웃바운드 요청의 응답은 별도의 인바운드 규칙 없이 돌아올 수 있습니다. 반대로 AWS가 처음부터 EC2에 새 연결을 열려면 EC2의 인바운드 허용이 필요합니다. 이 성질을 <b>상태 저장(stateful)</b>이라고 합니다. 이 설명은 EC2 보안 그룹 기준이며, 별도로 설정한 네트워크 ACL이나 OS 방화벽은 따로 점검해야 합니다. <a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html">AWS: 보안 그룹의 상태 저장 동작</a></p></details>
-      <div class="callout"><strong>TRACEBACK 개발 EC2에 대입하면:</strong> 현재 개발 EC2의 보안 그룹에는 인바운드 TCP 22 규칙이 없습니다. 따라서 내 Mac에서 <code>ssh ec2-user@EC2_공인IP</code>로 새 SSH 연결을 열 수 없습니다. EC2의 SSM Agent는 AWS SSM 서비스로 나가는 HTTPS 443 경로를 사용합니다. 개인 키 파일을 만드는 것만으로 닫힌 22번 경로가 열리지는 않습니다.</div>
+</div></details><details class="more"><summary>들어오는 443을 안 열었는데 응답은 어떻게 오나요?</summary><div>
+<p>EC2가 먼저 연 연결의 응답이라서 들어옵니다. 보안 그룹은 자기가 허용한 연결을 기억합니다. <a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html">AWS 설명</a></p>
+</div></details>
     </section>
 
     <section id="aws-terms">
-      <p class="handoff">이제 같은 연결을 AWS 제품과 권한으로 번역합니다. 사람의 권한(②)과 EC2 Agent의 권한(④)은 서로 다른 신원입니다.</p>
-      <span class="tag">AWS의 장소 → 길 → 출입 규칙 → 사용 권한</span>
-      <h2>접속 대상은 어디에 있고, 누가 문을 열어 주나요?</h2>
-      <p class="lead">먼저 <b>컴퓨터의 위치</b>를 그린 다음 <b>네트워크 길</b>과 <b>AWS 사용 권한</b>을 각각 겹쳐 봅니다. AWS에서 <b>EC2</b>는 가상 컴퓨터를 만드는 서비스 이름이고, <b>EC2 인스턴스</b>는 그 서비스로 실행한 컴퓨터 한 대입니다. 다음 그림의 가장 안쪽 컴퓨터가 우리가 접속할 대상입니다.</p>
-      <div class="concept-map">
+      <h2>사람의 권한과 EC2의 권한이 둘 다 있어야 합니다</h2>
+      <div class="split">
+        <article class="card aws"><h3>사람 · 내 컴퓨터</h3><p>AWS에 로그인하고 <b>이 EC2에 세션을 열어도 되는지</b> 확인받습니다. 필요한 권한은 <code>ssm:StartSession</code>입니다.</p></article>
+        <article class="card aws"><h3>EC2 · Agent</h3><p>EC2에 붙은 역할로 <b>SSM과 통신해도 되는지</b> 확인받습니다. 정책은 <code>AmazonSSMManagedInstanceCore</code>입니다.</p></article>
+      </div>
+      <details class="more"><summary>정책, 역할, Permission set은 어떻게 다른가요?</summary><div>
+<dl class="plain">
+        <dt>정책</dt><dd>어떤 작업을 허용할지 적은 규칙</dd>
+        <dt>역할</dt><dd>정책을 붙여 두고 잠시 맡는 신원</dd>
+        <dt>Permission set</dt><dd>Identity Center에서 사람에게 주는 권한 묶음</dd>
+        <dt>인스턴스 프로파일</dt><dd>EC2에 역할을 붙이는 연결</dd>
+        <dt><code>ssm-user</code></dt><dd>접속한 뒤의 Linux 계정. AWS 사용자와 다릅니다</dd>
+      </dl><p>사람에게 권한을 줘도 EC2에는 생기지 않고, 반대도 같습니다. <a href="https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html">AWS Permission set</a></p>
+</div></details><details class="more"><summary>왜 Access Key 대신 Identity Center를 쓰나요?</summary><div>
+<p>만료되는 임시 권한을 받기 때문입니다. Access Key도 가능하지만 계속 유효한 키를 보관하고 교체해야 합니다.</p>
+</div></details><details class="more"><summary>VPC, 서브넷, 보안 그룹은 어디에 있나요?</summary><div>
+<div class="concept-map">
         <div class="boundary" role="img" aria-label="AWS 계정 안에 VPC, VPC 안에 서브넷, 서브넷 안에 EC2 인스턴스의 네트워크 인터페이스가 있는 포함 관계">
           <strong>AWS 계정 · 리소스를 소유하고 권한을 관리</strong><small>한 계정에 여러 VPC와 EC2 인스턴스를 만들 수 있음</small>
           <div class="boundary vpc"><strong>① VPC · 내 AWS 가상 네트워크의 큰 경계</strong><small>서브넷과 라우팅을 담는 네트워크. 서로 다른 VPC는 자동으로 이어지지 않음</small>
@@ -117,122 +117,47 @@
           <div class="map-note"><strong>⑥ IAM · 누가 AWS 작업을 해도 될까?</strong><p>사람이 <code>ssm:StartSession</code>을 요청할 권한, EC2 Agent가 AWS와 통신할 권한을 정합니다. 네트워크가 열려 있어도 AWS API 권한이 없으면 SSM 세션을 시작할 수 없습니다.</p></div>
         </div>
       </div>
-      <p class="caption"><b>그림 읽는 법:</b> ①→②→③은 <b>포함·배치 관계</b>입니다. ④·⑤·⑥은 그 안에 또 들어가는 층이 아니라, ③의 통신에 각각 적용되는 <b>길·네트워크 허용·AWS 작업 허용</b>입니다. AWS가 제공하는 기본 VPC를 사용하면 ①·②·④ 일부가 미리 만들어져 있을 수 있으므로, 매번 손으로 새 VPC부터 만드는 절차라는 뜻은 아닙니다. <a href="https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html">AWS VPC 구조</a> · <a href="https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html">AWS 서브넷과 라우팅 테이블</a></p>
-      <div class="split">
-        <article class="card aws"><h3>VPC가 먼저인가요, 서브넷이 먼저인가요?</h3><p><b>구조상 VPC가 부모</b>입니다. 서브넷은 반드시 어떤 VPC에 속하며, EC2를 시작할 때 그 인스턴스의 네트워크 인터페이스를 서브넷에 둡니다. 직접 새 네트워크를 설계한다면 VPC → 서브넷/라우팅 → EC2 순서로 준비합니다. 기존 기본 VPC를 사용한다면 그 안의 서브넷과 경로를 선택·확인합니다.</p></article>
-        <article class="card aws"><h3>‘공개 서브넷’이면 누구나 EC2에 접속하나요?</h3><p>아닙니다. 인터넷 목적지 경로가 IGW로 향하는 서브넷을 보통 공개 서브넷이라고 부릅니다. 인터넷에서 EC2의 공개 IPv4/EIP로 직접 접속하려면 <b>그 주소, 서브넷 경로, EC2 보안 그룹 인바운드 허용, 수신 프로그램</b>도 맞아야 합니다. SSM 셸은 EC2의 22번 인바운드 대신 Agent의 443 아웃바운드 경로를 씁니다. <a href="https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html">AWS 공개 서브넷 경로</a></p></article>
-      </div>
-      <details class="learning"><summary>VPC와 서브넷을 왜 둘로 나누나요? 리전·가용 영역은 또 무엇인가요?</summary><p><b>리전</b>은 AWS가 서비스를 운영하는 지리적 지역이고, <b>가용 영역(AZ)</b>은 리전 안에서 장애 영역을 나눈 장소입니다. VPC는 한 리전의 네트워크 주소 공간과 연결 경계를 정합니다. 그 VPC를 여러 서브넷으로 나누어, 각 서브넷을 한 가용 영역에 배치합니다. 예를 들어 웹 서버가 있는 서브넷에는 인터넷 경로를 주고 DB 서브넷에는 직접 인터넷 경로를 주지 않을 수 있습니다. 이 구분 덕분에 <b>같은 VPC 안에서도 자원을 어느 주소 구간·장애 영역·경로에 둘지</b> 선택할 수 있습니다. 서브넷 이름만 ‘private’으로 붙인다고 비공개가 되는 것은 아니고 실제 라우팅과 공개 주소, 접근 규칙을 함께 봐야 합니다.</p></details>
-      <h3>사람과 EC2는 서로 다른 AWS 권한으로 Session Manager에서 만납니다</h3>
-      <p>여기서 <b>SSM</b>은 AWS Systems Manager 서비스의 약칭, <b>Session Manager</b>는 SSM 안에서 원격 셸을 여는 기능입니다. <b>세션</b>은 내 터미널과 원격 EC2 셸 사이에서 한 번 열려 종료할 때까지 이어지는 대화입니다. SSM은 SSH의 다른 이름이 아닙니다.</p>
-      <div class="identity-map">
-        <div class="identity-track"><h3>사람 · 내 Mac/PC에서 요청</h3><ol><li><b>IAM Identity Center</b>가 사람의 로그인과 계정 접근을 관리. SSO는 허용된 여러 자원에 한 로그인으로 들어가는 방식입니다.</li><li>관리자가 <b>사용자/그룹 + AWS 계정 + Permission set(권한 묶음)</b>을 할당합니다. Identity Center가 해당 계정에 IAM 역할을 마련합니다.</li><li>내 컴퓨터의 <b>AWS CLI 프로필</b>은 사용할 포털·계정·권한 묶음을 가리키는 설정입니다. <code>aws sso login</code> 뒤 CLI가 임시 자격 증명을 얻습니다.</li><li>CLI가 대상 EC2의 <code>ssm:StartSession</code>을 요청합니다. 로그인만 했고 이 권한이 없으면 거절됩니다.</li></ol></div>
-        <div class="identity-track"><h3>EC2 인스턴스 · AWS와 통신</h3><ol><li>EC2 안에서 <b>SSM Agent</b> 프로그램이 실행됩니다.</li><li>EC2에 연결된 <b>인스턴스 프로파일</b>이 Agent에게 IAM 역할의 임시 자격 증명을 제공합니다. 역할에는 SSM 관리 대상 통신 권한이 필요합니다.</li><li>Agent가 EC2 보안 그룹 아웃바운드와 서브넷의 경로를 이용해 AWS SSM 서비스의 HTTPS 443으로 연결합니다.</li><li>Session Manager가 두 쪽을 이어 주면 EC2 안에서 Linux 셸이 열립니다. <code>ssm-user</code>는 이 Linux 계정이며, Identity Center 사용자나 IAM 역할과 다릅니다.</li></ol></div>
-      </div>
-      <div class="identity-join"><b>두 경로의 만남:</b> 사람의 권한은 “이 EC2에 세션을 요청해도 되는가?”, EC2 역할은 “이 Agent가 SSM에 등록·통신해도 되는가?”를 답합니다. 둘 다 맞아야 합니다. Session Manager plugin은 내 컴퓨터의 터미널 입출력을 세션에 연결합니다. <a href="https://docs.aws.amazon.com/singlesignon/latest/userguide/howtogetcredentials.html">AWS Identity Center 임시 자격 증명</a> · <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-instance-profile.html">AWS EC2 역할</a></div>
-      <details class="learning"><summary>IAM 정책, 역할, Permission set은 서로 어떻게 다른가요?</summary><p><b>정책(Policy)</b>은 “어떤 AWS API 작업을 어떤 대상에 허용할지” 적은 규칙입니다. <b>역할(Role)</b>은 그 규칙을 붙이고 조건에 맞는 주체가 잠시 맡는 AWS 신원입니다. <b>Permission set</b>은 Identity Center 관리자가 사람에게 AWS 계정 접근을 할당할 때 고르는 권한 묶음이며, Identity Center가 대상 계정에 대응하는 IAM 역할을 마련합니다. EC2의 <b>인스턴스 프로파일</b>은 EC2에 별도 IAM 역할을 연결합니다. 따라서 사람의 Permission set에 SSM 권한을 넣어도 EC2 Agent 역할의 권한이 자동으로 생기지 않고, 반대도 마찬가지입니다. <a href="https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html">AWS Permission set</a></p></details>
-      <details class="learning"><summary>Identity Center가 왜 필요한가요? IAM 사용자 키로도 되나요?</summary><p>내 컴퓨터의 CLI가 AWS에 “누가 세션을 시작하는지” 증명해야 하기 때문입니다. Identity Center는 사람의 브라우저 로그인과 계정 권한 할당을 관리하고 CLI에 <b>만료되는 임시 자격 증명</b>을 제공합니다. IAM 사용자의 장기 Access Key 등 다른 인증 수단도 가능하지만 키를 보관·교체해야 합니다. Identity Center를 쓰더라도 권한 묶음에 대상 EC2의 세션 권한이 없으면 접속할 수 없습니다.</p></details>
-      <details class="learning"><summary>라우팅 테이블, 보안 그룹, IAM 중 무엇부터 확인하나요?</summary><p>서로 대체하지 않는 세 질문으로 나눕니다. <b>라우팅 테이블</b>은 EC2가 AWS SSM 서비스까지 갈 길을 찾는지, <b>EC2 보안 그룹</b>은 그 아웃바운드 HTTPS 연결을 허용하는지, <b>IAM</b>은 사람의 세션 요청과 Agent의 서비스 통신을 허용하는지 검사합니다. SSM이 연결되지 않으면 모두 확인합니다. SSH를 택한 경우에는 내 PC에서 EC2까지의 경로와 EC2의 인바운드 22 허용 여부가 추가로 중요합니다.</p></details>
-      <details class="learning"><summary>SSM은 어떤 원리로 동작하나요? SSH처럼 22번 포트로 들어가나요?</summary><p>로컬 AWS CLI가 <code>StartSession</code> API를 요청합니다. Session Manager는 사용자 신원과 IAM 권한을 검사하고 EC2의 SSM Agent에 세션 시작을 알립니다. Agent는 AWS의 Systems Manager 통신 경로에 HTTPS/TLS로 <b>아웃바운드</b> 연결합니다. 로컬 plugin과 Agent가 세션 채널로 입력·출력을 주고받으므로 일반 셸 접속에 EC2 인바운드 22번 포트가 필요하지 않습니다. EC2는 AWS 서비스에 닿을 수 있어야 하며 인터넷 경로나 적절한 VPC 엔드포인트를 사용합니다. <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html">AWS: Session Manager 작동 방식</a> · <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html">AWS: 네트워크 전제 조건</a></p></details>
-      <details class="learning"><summary>어떤 권한으로 접속하나요? 내 AWS 로그인과 EC2 역할은 같은 것인가요?</summary><p>두 신원이 필요합니다. <b>사람의 AWS 신원</b>에는 대상 EC2에 <code>ssm:StartSession</code>을 요청할 IAM 권한이 있어야 합니다. 로그인은 Identity Center나 다른 임시 자격 증명으로 구성할 수 있습니다. <b>EC2의 신원</b>은 Agent가 Systems Manager에 통신할 권한을 제공합니다. EC2 인스턴스 프로파일에 <code>AmazonSSMManagedInstanceCore</code>를 붙이는 것이 한 방법입니다. 이는 사람에게 세션 시작 권한을 주는 것과 별개입니다. 세션 안의 Linux 계정 <code>ssm-user</code>도 AWS 로그인 사용자와 다른 OS 계정입니다. <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-restrict-access.html">AWS: 사용자 세션 접근 제어</a> · <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-instance-profile.html">AWS: 인스턴스 권한</a></p></details>
-      <details class="learning"><summary>SSM과 SSH는 언제 각각 쓰나요?</summary><p>둘 다 서버 셸에 접근할 수 있습니다. SSH는 서버의 SSH 서비스까지 도달해야 하고 키·사용자·22번 인바운드 규칙을 관리합니다. Session Manager는 AWS 신원과 Agent·아웃바운드 경로를 준비하며 세션 권한을 IAM으로 제어합니다. 조직 정책과 네트워크 구조에 따라 SSH, SSM 또는 둘 다 사용할 수 있습니다. TRACEBACK은 개발 EC2의 22번 포트를 열지 않는 SSM 경로를 선택했습니다.</p></details>
-      <table class="matrix" aria-label="일반 네트워크 개념과 AWS 기능 대응">
-        <thead><tr><th>질문</th><th>네트워크 관점</th><th>AWS에서 해당하는 것</th></tr></thead>
-        <tbody>
-          <tr><td>누가 접속을 시작하나?</td><td>연결을 먼저 여는 쪽이 출발지</td><td>SSH는 사용자 PC, SSM은 Agent가 AWS로 아웃바운드 연결</td></tr>
-          <tr><td>누가 통과를 허용하나?</td><td>방화벽 규칙</td><td>EC2 보안 그룹과 VPC 네트워크 경로</td></tr>
-          <tr><td>누가 사용자인지 확인하나?</td><td>인증 정보</td><td>SSH 키 또는 AWS CLI의 IAM Identity Center 자격 증명</td></tr>
-          <tr><td>사용자에게 무엇을 허용하나?</td><td>접근 제어 정책</td><td>IAM 정책의 SSM 세션 권한과 대상 인스턴스 범위</td></tr>
-        </tbody>
-      </table>
-      <div class="callout"><strong>요금부터 확인:</strong> 현재 접속 대상은 AWS에서 만든 EC2 인스턴스입니다. AWS 요금표상 EC2에서 Session Manager로 세션을 여는 것과 SSM Run Command를 실행하는 데는 추가 요금이 없습니다. SSM의 다른 유료 기능이나 세션 로그를 CloudWatch Logs/S3에 저장하도록 설정하면 해당 기능·서비스 요금이 붙을 수 있습니다. 특히 2026-09-30부터 안내된 세션당 USD 0.05는 하이브리드/멀티클라우드 노드 가격이며, 이 EC2 접속에는 적용되지 않습니다. <a href="https://aws.amazon.com/systems-manager/pricing/">AWS Systems Manager 요금표</a></div>
-    </section>
-
-    <section id="path">
-      <p class="handoff">앞에서 구분한 신원과 포트가 실제로 어느 경로를 통과하는지 비교합니다. 여기서 접속 방식이 갈립니다.</p>
-      <span class="tag">두 경로를 비교</span>
-      <h2>SSH와 SSM은 연결을 시작하는 쪽이 다릅니다</h2>
-      <div class="tabs" role="tablist" aria-label="접속 방식 선택">
-        <button id="tab-ssh" role="tab" aria-selected="true" aria-controls="panel-ssh" tabindex="0">SSH 방식</button>
-        <button id="tab-ssm" role="tab" aria-selected="false" aria-controls="panel-ssm" tabindex="-1">현재 TRACEBACK 방식: SSM</button>
-      </div>
-      <div id="panel-ssh" role="tabpanel" aria-labelledby="tab-ssh">
-        <div class="diagram-wrap">
-          <svg class="diagram" viewBox="0 0 980 250" role="img" aria-labelledby="ssh-title ssh-desc">
-            <title id="ssh-title">전통적인 SSH 접속 흐름</title><desc id="ssh-desc">사용자 컴퓨터가 인터넷을 거쳐 EC2의 공인 주소 TCP 22에 직접 새 연결을 시작합니다. 보안 그룹 인바운드 22 허용과 SSH 키 인증이 필요합니다.</desc>
-            <defs><marker id="arrow-ssh" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#176b87"/></marker><marker id="arrowGreen-ssh" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#26735c"/></marker></defs>
-            <rect class="box netbox" x="25" y="69" width="205" height="106"/><text class="label" x="127" y="105" text-anchor="middle">내 컴퓨터</text><text class="small" x="127" y="132" text-anchor="middle">SSH 클라이언트 + 개인 키</text>
-            <rect class="box" x="380" y="69" width="205" height="106"/><text class="label" x="482" y="105" text-anchor="middle">인터넷 / 네트워크</text><text class="small" x="482" y="132" text-anchor="middle">TCP 연결 목적지: 22</text>
-            <rect class="box awsbox" x="735" y="69" width="220" height="106"/><text class="label" x="845" y="105" text-anchor="middle">개발 EC2</text><text class="small" x="845" y="132" text-anchor="middle">SG 인바운드 22 + sshd</text>
-            <path class="arrow" marker-end="url(#arrow-ssh)" d="M230 121 H370"/><path class="arrow" marker-end="url(#arrow-ssh)" d="M585 121 H725"/><text class="small" x="482" y="213" text-anchor="middle">새 연결을 내 컴퓨터가 시작</text>
-          </svg>
-        </div>
-        <p><b>필요 조건:</b> EC2 주소 도달 가능, 인바운드 TCP 22 허용, 서버 SSH 서비스, 올바른 사용자명과 개인 키. 22번을 인터넷 전체에 열면 공격 시도가 계속 들어올 수 있으므로 보통 출발지 IP를 제한합니다.</p>
-      </div>
-      <div id="panel-ssm" role="tabpanel" aria-labelledby="tab-ssm" hidden>
-        <div class="diagram-wrap">
-          <svg class="diagram" viewBox="0 0 980 320" role="img" aria-labelledby="ssm-title ssm-desc">
-            <title id="ssm-title">Session Manager 접속 흐름</title><desc id="ssm-desc">사용자는 IAM Identity Center로 인증한 AWS CLI에서 세션 시작을 요청합니다. EC2 안의 SSM Agent는 아웃바운드 TLS HTTPS 포트 443으로 Systems Manager에 연결합니다. 서비스가 두 쪽 세션을 이어주므로 EC2 인바운드 22는 필요하지 않습니다.</desc>
-            <defs><marker id="arrow-ssm" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#176b87"/></marker><marker id="arrowGreen-ssm" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#26735c"/></marker></defs>
-            <rect class="box netbox" x="20" y="90" width="210" height="112"/><text class="label" x="125" y="124" text-anchor="middle">내 컴퓨터</text><text class="small" x="125" y="151" text-anchor="middle">AWS CLI + SSO 로그인</text><text class="small" x="125" y="174" text-anchor="middle">Session Manager plugin</text>
-            <rect class="box awsbox" x="375" y="51" width="230" height="176"/><text class="label" x="490" y="91" text-anchor="middle">AWS Systems Manager</text><text class="small" x="490" y="120" text-anchor="middle">IAM 권한을 확인</text><text class="small" x="490" y="146" text-anchor="middle">세션 채널을 연결</text><text class="small" x="490" y="184" text-anchor="middle">서울 Region</text>
-            <rect class="box awsbox" x="750" y="90" width="210" height="112"/><text class="label" x="855" y="124" text-anchor="middle">개발 EC2</text><text class="small" x="855" y="151" text-anchor="middle">SSM Agent</text><text class="small" x="855" y="174" text-anchor="middle">instance profile 권한</text>
-            <path class="arrow" marker-end="url(#arrow-ssm)" d="M230 120 H365"/><text class="small" x="296" y="102" text-anchor="middle">StartSession 요청</text>
-            <path class="return" marker-end="url(#arrowGreen-ssm)" d="M750 172 H615"/><text class="small" x="680" y="196" text-anchor="middle">Agent → AWS</text><text class="small" x="680" y="216" text-anchor="middle">TLS 443 나감</text>
-            <path class="arrow" marker-end="url(#arrow-ssm)" d="M605 145 H740"/><path class="return" marker-end="url(#arrowGreen-ssm)" d="M375 179 H240"/>
-            <text class="small" x="490" y="278" text-anchor="middle">EC2 인바운드 TCP 22 없이 셸 세션 연결</text>
-          </svg>
-        </div>
-        <p><b>핵심:</b> 22번 SSH 연결을 SSM이 대신 전달하는 것이 아니라, Session Manager가 별도 세션 채널을 제공합니다. Agent가 먼저 바깥으로 나가므로 서버로 들어오는 신규 22번 연결이 필요 없습니다. Agent의 HTTPS 아웃바운드 경로(또는 SSM VPC Endpoint)가 있어야 합니다.</p>
-      </div>
-      <p class="caption">참고: SSM은 별도 기능으로 SSH 트래픽을 Session Manager 터널 안에 넣을 수도 있습니다. 이 안내서의 <code>start-session</code>은 SSH 터널이 아니라 일반 셸 세션입니다.</p>
+      <p><b>①~③은 서로 안에 들어 있습니다.</b> ④~⑥은 EC2의 통신에 각각 적용되는 길, 네트워크 허용, 작업 허용입니다.</p>
+      <p>공개 서브넷에 있어도 공인 IP와 보안 그룹 허용이 없으면 밖에서 들어올 수 없습니다. <a href="https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html">AWS VPC 구조</a> · <a href="https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html">AWS 서브넷과 라우팅 테이블</a></p>
+</div></details><details class="more"><summary>SSM은 요금이 드나요?</summary><div>
+<p>EC2에 셸로 접속하는 것은 추가 요금이 없습니다. 세션 로그를 CloudWatch나 S3에 저장하면 그 요금이 듭니다. 세션당 0.05달러는 AWS 밖 서버의 요금입니다. <a href="https://aws.amazon.com/systems-manager/pricing/">공식 요금표</a></p>
+</div></details>
     </section>
 
     <section id="steps">
-      <p class="handoff">SSM 경로를 선택했다면 이제 내 컴퓨터에서 ①~⑤를 실제로 잇습니다. 아래 값은 TRACEBACK 개발 환경의 예시입니다.</p>
-      <span class="tag">공통 조건 → TRACEBACK 적용</span>
-      <h2>로컬 터미널에서 dev EC2 접속하기</h2>
-      <p class="lead"><b>일반 조건은 세 가지:</b> 접속하는 사람에게 대상 EC2의 세션 시작 권한, EC2 Agent에 Systems Manager 통신 권한과 네트워크 경로, 로컬 CLI 접속이라면 AWS CLI와 Session Manager plugin이 필요합니다. 인증은 Identity Center 외의 임시 자격 증명도 가능하고, 콘솔에서 접속하면 로컬 CLI 설정은 필요하지 않습니다. 아래 1~6은 <b>TRACEBACK이 Identity Center와 로컬 CLI를 선택했을 때의 재현 절차</b>입니다. 7은 이 컴퓨터에만 추가한 선택적 단축 함수입니다.</p>
-      <div class="hero-flow" role="img" aria-label="공통 조건: 사용자 세션 권한, EC2 Agent 권한과 통신 경로, 접속 도구"><span>사용자 권한</span><b>＋</b><span>EC2 Agent·443 경로</span><b>＋</b><span>CLI·plugin 또는 콘솔</span><b>→</b><span>세션 시작</span></div>
-      <details class="learning"><summary>왜 1~7을 모든 AWS 사용자가 그대로 따라 하는 표준 절차라고 볼 수 없나요?</summary><p>SSM Session Manager의 필수 조건과 접속 명령은 공통이지만, <code>traceback-dev</code> 프로필 이름, Identity Center 포털, 계정·인스턴스 ID, 셸 함수는 이 프로젝트와 컴퓨터의 선택입니다. 다른 조직은 다른 임시 역할이나 콘솔을 사용할 수 있습니다. CLI 방식의 표준 명령은 <code>aws ssm start-session --target &lt;instance-id&gt;</code>이며, <code>aws ssm traceback-dev</code>는 AWS가 제공하는 하위 명령이 아닙니다. <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html">AWS: 세션 시작 방식</a></p></details>
-
-      <div class="step"><div class="num">1</div><div><h3>AWS IAM Identity Center 사용자 준비</h3><p>일반적으로 계정 관리자가 사용자를 만들고 AWS 계정과 필요한 Permission Set을 할당합니다. 사용자는 초대받은 뒤 암호와 MFA를 설정합니다. 이 사람의 로그인 권한은 EC2에 붙는 IAM Role과 별개입니다.</p><p>현재 TRACEBACK은 사용자 <code>oscar</code>, access portal <code>https://d-9b675ce989.awsapps.com/start</code>, 서울 Identity Center를 사용합니다. 사용자와 MFA 설정은 완료됐습니다. 실제 운영에서는 업무에 필요한 범위만 허용하는 Permission Set을 사용합니다.</p></div></div>
-
-      <div class="step"><div class="num">2</div><div><h3>CLI에 구분 가능한 프로필 만들기</h3><p>프로필은 내 컴퓨터에서 AWS 접속 대상을 구분하는 이름입니다. 여러 계정이나 환경을 쓸 때는 모호한 <code>default</code>보다 목적이 드러나는 이름이 실수를 줄여줍니다.</p><span class="source-label">AWS CLI 실행 명령 · 저장소 소스 파일이 아닙니다</span><pre><code>aws configure sso --profile traceback-dev</code></pre><p>터미널이 물어보면 다음처럼 입력합니다.</p>
-        <ul class="checklist">
-          <li><b>SSO session name:</b> <code>traceback</code></li>
-          <li><b>SSO start URL:</b> <code>https://d-9b675ce989.awsapps.com/start</code></li>
-          <li><b>SSO region:</b> <code>ap-northeast-2</code></li>
-          <li><b>SSO registration scopes:</b> 기본값 <code>sso:account:access</code> 그대로 Enter</li>
-        </ul>
-        <p>브라우저가 열리면 Identity Center 사용자를 선택하고, 관리자에게 할당받은 AWS 계정과 Permission Set을 고릅니다. 현재 TRACEBACK 계정 ID는 <code>968579693658</code>입니다. 뒤이어 CLI가 물어보는 값은 아래와 같습니다.</p>
-        <div class="prompt"><b>CLI default client Region</b> → <code>ap-northeast-2</code> (EC2가 있는 서울)</div>
-        <div class="prompt"><b>CLI default output format</b> → <code>json</code></div>
-        <div class="prompt"><b>CLI profile name</b> → <code>traceback-dev</code></div>
-        <p><b>세션 이름</b>은 로그인 세션 설정의 이름이고, <b>프로필 이름</b>은 명령에서 <code>--profile</code> 뒤에 적는 로컬 별칭입니다. 둘 다 같은 문자열이어도 서로 다른 항목입니다. CLI가 만든 프로필 메타데이터는 보통 <code>~/.aws/config</code>에 기록됩니다. 실제 임시 SSO 토큰은 만료 가능한 캐시에 보관되며, Access Key를 이 문서에 복사해 적는 방식이 아닙니다.</p>
-      </div></div>
-
-      <div class="step"><div class="num">3</div><div><h3>브라우저 SSO 로그인</h3><span class="source-label">AWS CLI 실행 명령 · 저장소 소스 파일이 아닙니다</span><pre><code>aws sso login --profile traceback-dev</code></pre><p>브라우저에서 IAM Identity Center 로그인을 완료합니다. AWS CLI는 임시 자격 증명을 로컬 SSO cache에 보관하고 만료되면 다시 로그인합니다. 장기 Access Key를 직접 복사해 넣는 방식과 다릅니다.</p></div></div>
-
-      <div class="step"><div class="num">4</div><div><h3>목표 AWS 계정이 맞는지 확인</h3><span class="source-label">AWS CLI 실행 명령 · 저장소 소스 파일이 아닙니다</span><pre><code>aws sts get-caller-identity \
-  --profile traceback-dev \
-  --query Account \
-  --output text</code></pre><p>출력이 현재 접속하려는 계정 ID <code>968579693658</code>인지 확인합니다. 다른 계정 번호가 나오면 대상이 아닌 계정일 수 있으므로 SSM 접속 명령을 실행하지 말고 프로필 선택을 확인합니다.</p><p>이 검사는 현재 CLI가 어떤 계정의 어떤 권한으로 AWS 명령을 실행하는지 알려줍니다.</p></div></div>
-
-      <div class="step"><div class="num">5</div><div><h3>Session Manager plugin 확인</h3><p>AWS CLI가 SSM 세션을 터미널에 연결할 때 로컬 Session Manager plugin을 사용합니다. AWS CLI와 별도 구성요소이므로 운영체제에 맞는 AWS 설치 안내로 설치한 뒤 확인합니다.</p><span class="source-label">로컬 plugin 확인 명령 · 저장소 소스 파일이 아닙니다</span><pre><code>command -v session-manager-plugin
-session-manager-plugin</code></pre><p>현재 Mac에서는 plugin이 <code>~/.local/bin</code>에 있어 이 디렉터리를 PATH에 추가했습니다. 실행 파일을 못 찾을 때만 <code>export PATH="$HOME/.local/bin:$PATH"</code>를 <code>~/.zshrc</code>에 추가합니다. 이 경로는 현재 컴퓨터의 설치 방식이며 다른 컴퓨터에서는 달라질 수 있습니다.</p></div></div>
-
-      <div class="step"><div class="num">6</div><div><h3>개발 인스턴스에 세션 시작</h3><span class="source-label">AWS CLI의 표준 세션 명령 · 저장소 소스 파일이 아닙니다</span><pre><code>aws ssm start-session \
+      <h2>매번 할 일은 로그인과 접속, 두 가지입니다</h2>
+      <p><b>1. 로그인</b> · 브라우저가 열리면 승인합니다.</p>
+      <pre><code>aws sso login --profile traceback-dev</code></pre>
+      <p><b>2. 접속</b> · 끝나면 <code>exit</code>를 입력합니다.</p>
+      <pre><code>aws ssm start-session \
   --target i-051f85a1ac4e64a2c \
   --region ap-northeast-2 \
-  --profile traceback-dev</code></pre><p>성공하면 원격 Linux 셸 프롬프트가 나타납니다. 작업을 끝내면 <code>exit</code>를 입력해 세션을 닫습니다. 이 명령은 EC2나 RDS를 만들거나 시작/중지하지 않고, 실행 중인 EC2에 셸 연결만 엽니다.</p><p>현재는 셸 함수로 <code>aws ssm traceback-dev</code>를 입력하면 위 긴 명령을 실행합니다. 짧은 명령은 AWS CLI 기본 명령이 아니라 내 컴퓨터에 추가한 편의 설정입니다.</p></div></div>
-
-      <details class="learning" id="linux-permissions"><summary>SSM 접속은 됐는데 <code>cd /opt/traceback</code>이 Permission denied인 이유는?</summary><p><b>SSM 접속 권한과 Linux 파일 권한은 다른 단계</b>입니다. SSM은 셸을 열어 주지만 모든 폴더의 소유권을 주지는 않습니다. 현재 셸은 <code>ssm-user</code>이고, TRACEBACK의 실행 폴더는 비밀 환경 파일을 보호하려고 root 전용으로 준비됐습니다. <code>/opt</code> 목록을 볼 수 있어도 그 안의 <code>traceback</code> 디렉터리에 들어가려면 해당 디렉터리의 <b>실행(x) 권한</b>이 필요합니다. <code>ec2-user</code>와 <code>ssm-user</code>도 서로 다른 Linux 사용자이며 홈 디렉터리가 자동 동기화되지 않습니다.</p><span class="source-label">EC2 셸에서 확인하는 명령 · 저장소 소스 파일이 아닙니다</span><pre><code>whoami
-id
-ls -ld /opt /opt/traceback
-namei -l /opt/traceback</code></pre><p>관리 권한이 부여된 경우에만 <code>sudo -i</code>로 root 셸을 연 뒤 <code>cd /opt/traceback</code>으로 이동하고, 마치면 <code>exit</code>로 돌아옵니다. <code>cd</code>는 셸 내부 명령이므로 <code>sudo cd /opt/traceback</code>은 해결 방법이 아닙니다. 폴더를 모두에게 공개하도록 <code>chmod 777</code>하지 않습니다.</p><p><b>일반적인 운영 선택지:</b> root 전용 폴더는 비밀값 보호가 단순하지만 관리자는 <code>sudo</code>가 필요합니다. 전용 배포 사용자·그룹을 두면 일상 작업을 분리할 수 있지만 소유권·그룹·파일 권한을 함께 설계해야 합니다. TRACEBACK은 초기 한 대 서버에서 root 전용 폴더와 root 소유 <code>.env</code>를 택했습니다. <a href="2-dev-server-first-deployment.html#env">서버 환경 파일 위치와 배포 방식 비교</a></p></details>
-
-      <div class="step"><div class="num">7</div><div><h3>선택 사항 · TRACEBACK 로컬 단축 명령</h3><p>AWS CLI 자체에는 <code>aws ssm traceback-dev</code> 명령이 없습니다. 현재는 <code>~/.zshrc</code>의 셸 함수가 이 입력을 가로채, 자격 증명이 만료됐으면 SSO 로그인 후 긴 <code>start-session</code> 명령을 실행합니다. 나머지 <code>aws ...</code> 명령은 원래 CLI로 전달합니다.</p><span class="source-label">로컬 ~/.zshrc 셸 함수 예시 · AWS CLI 기본 명령이나 저장소 소스 파일이 아닙니다</span><pre><code>aws() {
+  --profile traceback-dev</code></pre>
+      <details class="more"><summary>처음 한 번만 하는 설정 · 4단계</summary><div>
+<p><b>1. AWS 사용자 준비.</b> 관리자가 Identity Center에서 사용자, 계정, 권한을 할당합니다. 사용자는 암호와 MFA를 설정합니다.</p>
+      <p><b>2. 로컬 프로필 만들기.</b></p>
+      <pre><code>aws configure sso --profile traceback-dev</code></pre>
+      <dl class="plain">
+        <dt>SSO session name</dt><dd><code>traceback</code></dd>
+        <dt>SSO start URL</dt><dd><code>https://d-9b675ce989.awsapps.com/start</code></dd>
+        <dt>SSO region</dt><dd><code>ap-northeast-2</code></dd>
+        <dt>SSO registration scopes</dt><dd>그대로 Enter</dd>
+        <dt>계정</dt><dd><code>968579693658</code></dd>
+        <dt>Region · output</dt><dd><code>ap-northeast-2</code> · <code>json</code></dd>
+        <dt>Profile name</dt><dd><code>traceback-dev</code></dd>
+      </dl>
+      <p><b>3. 계정 확인.</b> <code>968579693658</code>이 아니면 멈추고 프로필을 확인합니다.</p>
+      <pre><code>aws sts get-caller-identity \
+  --profile traceback-dev \
+  --query Account \
+  --output text</code></pre>
+      <p><b>4. Session Manager plugin 확인.</b> AWS CLI와 따로 설치합니다.</p>
+      <pre><code>command -v session-manager-plugin
+session-manager-plugin</code></pre>
+      <p>못 찾으면 설치 위치를 PATH에 추가합니다. 이 Mac에서는 <code>~/.local/bin</code>입니다.</p>
+</div></details><details class="more"><summary>짧은 명령으로 접속하기 · aws ssm traceback-dev</summary><div>
+<p>AWS가 제공하는 명령이 아니라 내 <code>~/.zshrc</code>에 넣은 함수입니다. 로그인이 만료됐으면 로그인까지 합니다. 개발 EC2 ID가 들어 있으므로 운영 접속에는 쓰지 않습니다.</p>
+      <pre><code>aws() {
   if [[ "$#" -eq 2 && "$1" == "ssm" && "$2" == "traceback-dev" ]]; then
     command aws sts get-caller-identity --profile traceback-dev >/dev/null 2>&1 || {
       command aws sso login --profile traceback-dev || return
@@ -244,30 +169,37 @@ namei -l /opt/traceback</code></pre><p>관리 권한이 부여된 경우에만 <
   else
     command aws "$@"
   fi
-}</code></pre><p>편집 후 <code>source ~/.zshrc</code>로 현재 셸에 다시 읽힙니다. 이 함수에는 dev 인스턴스 ID가 직접 들어 있으므로 prod 대상에 그대로 쓰지 말고, 별도 프로필·대상을 확인해야 합니다.</p></div></div>
-      <div class="callout"><strong>각 이름의 뜻:</strong> <code>--profile traceback-dev</code>는 사람의 AWS 로그인 신원, <code>--region ap-northeast-2</code>는 명령 대상 리전, <code>--target i-...</code>는 접속할 EC2입니다. AWS 계정·리전·대상은 서로 다릅니다. 짧은 명령은 이 조합을 미리 실행하도록 만든 셸 편의 설정입니다.</div>
-      <div class="callout"><strong>세 가지 AWS 권한 경로를 구분:</strong> 로컬 터미널은 IAM Identity Center(SSO)로 로그인한 사람의 임시 권한으로 <code>ssm:StartSession</code>을 요청합니다. GitHub Actions는 OIDC로 GitHub 저장소·브랜치/Environment를 증명하고 배포용 IAM Role을 잠시 맡아 ECR push와 SSM 명령 전송을 합니다. EC2 안의 SSM Agent와 ECR pull은 인스턴스 프로파일에 연결된 EC2 IAM Role로 실행됩니다. 사람 로그인, 자동화 신원, 서버 신원은 서로 다른 역할입니다.</div>
+}</code></pre>
+</div></details><details class="more" id="linux-permissions"><summary>접속했는데 /opt/traceback이 안 열려요</summary><div>
+<p><b>SSM 권한과 Linux 폴더 권한은 별개입니다.</b> 비밀 파일을 지키려고 root만 열 수 있게 했습니다. 먼저 권한을 확인합니다.</p>
+      <pre><code>whoami
+id
+ls -ld /opt /opt/traceback
+namei -l /opt/traceback</code></pre>
+      <p><code>sudo -i</code>로 바꾼 뒤 이동하고, 끝나면 <code>exit</code>합니다. <code>sudo cd</code>는 동작하지 않습니다. <code>chmod 777</code>로 풀지 않습니다.</p>
+</div></details>
     </section>
 
-    <section id="current-state">
-      <p class="handoff">접속 절차를 TRACEBACK에 대입해 ①~⑤ 중 무엇이 준비됐는지 확인합니다.</p>
-      <span class="tag">확인된 TRACEBACK dev 값</span>
-      <h2>현재 리소스 상태를 이 절차에 대입하면</h2>
-      <div class="grid">
-        <article class="card"><h3>접속 대상</h3><p>EC2 <code>traceback-development-app</code><br>Instance ID <code>i-051f85a1ac4e64a2c</code><br>Region <code>ap-northeast-2</code> (서울)</p></article>
-        <article class="card"><h3>인스턴스 쪽 준비</h3><p>SSM Agent Online 확인됨. <code>traceback-development-ec2</code> 인스턴스 프로파일에 <code>AmazonSSMManagedInstanceCore</code>가 연결됨.</p></article>
-        <article class="card"><h3>네트워크 쪽 준비</h3><p>보안 그룹 인바운드 TCP 80/443, TCP 22 규칙 없음. 기본 아웃바운드 전체 허용으로 Agent의 HTTPS 통신 경로가 있음.</p></article>
-        <article class="card"><h3>로컬 컴퓨터 쪽 준비</h3><p>AWS CLI v2, Session Manager plugin, Identity Center의 <code>traceback-dev</code> 프로필, <code>aws ssm traceback-dev</code> 함수가 준비됨. 현재 Permission Set은 <code>AdministratorAccess</code>입니다. SSM 접속에는 이처럼 넓은 계정 권한이 필요하지 않으므로 장기적으로 SSM 대상 범위를 제한한 Permission Set으로 분리하는 편이 최소 권한 원칙에 맞습니다.</p></article>
-      </div>
-      <p class="caption">비용: 이 EC2에 대한 기본 Session Manager 셸 연결은 별도 세션 요금이 없다. EC2 인스턴스·공인 IPv4 등 기존 실행 비용은 계속 발생할 수 있다. 선택형 로그 수집을 켜면 CloudWatch Logs나 S3 사용 요금이 추가될 수 있다.</p>
-      <p class="caption">상태 출처: 이 저장소의 <a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/deployment.md">AWS 배포 설정 문서</a>와 작업 체크포인트. AWS 설정은 변경될 수 있으므로 접속 전 계정·인스턴스 상태를 다시 확인합니다.</p>
+    <section id="troubleshooting">
+      <h2>안 되면 오류 이름부터 봅니다</h2>
+      <div class="trouble"><strong>TargetNotConnected</strong><span>EC2 실행 여부, Agent 상태, EC2 역할, 443 나가는 길</span></div>
+      <div class="trouble"><strong>AccessDeniedException</strong><span>내 권한에 <code>ssm:StartSession</code>과 이 EC2가 있는지</span></div>
+      <div class="trouble"><strong>다른 계정 번호</strong><span><code>--profile traceback-dev</code>를 넣었는지</span></div>
+      <div class="trouble"><strong>계정·역할이 안 보임</strong><span>Identity Center에서 할당받았는지</span></div>
+      <div class="trouble"><strong>plugin 없음</strong><span>설치 여부와 PATH</span></div>
+      <div class="trouble"><strong>SSH timeout</strong><span>정상입니다. 22번이 닫혀 있으므로 SSM을 씁니다</span></div>
+      <details class="more"><summary>내 컴퓨터에서 RDS에도 바로 연결되나요?</summary><div>
+<p>아니요. RDS는 EC2에서만 접속됩니다. EC2 안에서 실행하거나 SSM 포트 포워딩을 따로 설정합니다.</p>
+</div></details>
     </section>
 
-    <section id="vpc-endpoints">
-      <p class="handoff">여기부터는 기본 접속 절차의 대안 경로입니다. 먼저 EC2 Agent가 AWS에 나가는 ④의 네트워크 출구를 비교합니다.</p>
-      <span class="tag">VPC Endpoint가 필요한 경우</span>
-      <h2>현재 dev EC2에는 새로 만들 필요가 없습니다</h2>
-      <p class="lead">VPC Endpoint는 VPC 안의 EC2가 AWS 서비스의 private IP로 연결하도록 만들어 주는 네트워크 인터페이스입니다. SSM Endpoint를 만들어도 사용자 노트북이 EC2에 직접 연결되는 것은 아닙니다. EC2 안의 SSM Agent가 AWS Systems Manager로 나가는 경로가 바뀝니다.</p>
+    <section id="bastion">
+      <h2>Bastion과 VPC Endpoint는 지금 필요 없습니다</h2>
+      <details class="more"><summary>Bastion은 언제 쓰나요?</summary><div>
+<p>밖에서 닿지 않는 서버에 SSH로 들어갈 때 거치는 <b>중간 서버</b>입니다. SSM은 EC2에 바로 접속하므로 필요 없습니다. 추가하면 비용과 관리할 서버가 늘어납니다.</p>
+      <p>SSM으로 Bastion에 들어간 뒤 다른 사설 서버로 갈 수도 있습니다. <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/access-a-bastion-host-by-using-session-manager-and-amazon-ec2-instance-connect.html">AWS의 구성 예시</a></p>
+</div></details><details class="more" id="vpc-endpoints"><summary>VPC Endpoint는 언제 쓰나요?</summary><div>
+<p>EC2에서 인터넷으로 나갈 길이 없을 때, AWS로 가는 <b>사설 통로</b>로 씁니다. 지금은 EC2가 공인 IP로 AWS에 나가고 Agent도 연결돼 있어 필요 없습니다.</p>
       <div class="diagram-wrap">
         <svg class="diagram" viewBox="0 0 980 275" role="img" aria-labelledby="endpoint-title endpoint-desc">
           <title id="endpoint-title">public subnet과 private subnet의 SSM 통신 경로</title><desc id="endpoint-desc">현재와 같이 public IP와 인터넷 게이트웨이가 있는 EC2는 HTTPS 443으로 SSM public endpoint에 나갑니다. private subnet EC2는 NAT Gateway 또는 Systems Manager interface VPC endpoint를 통해 나가야 합니다.</desc>
@@ -284,45 +216,22 @@ namei -l /opt/traceback</code></pre><p>관리 권한이 부여된 경우에만 <
           <path class="arrow" marker-end="url(#arrow-endpoint)" d="M215 224 H375"/><path class="arrow" marker-end="url(#arrow-endpoint)" d="M575 224 H735"/>
         </svg>
       </div>
-      <div class="split">
-        <article class="card aws"><h3>지금 TRACEBACK dev</h3><p>EC2는 public subnet과 public IP를 사용하고, 보안 그룹 outbound는 기본 허용이며 SSM Agent가 Online으로 확인된 상태입니다. 따라서 이미 SSM 통신 경로가 작동합니다. 접속을 위해 SSM VPC Endpoint를 추가 생성할 필요가 없습니다.</p></article>
-        <article class="card network"><h3>나중에 private subnet으로 옮긴다면</h3><p>SSM Agent가 SSM 서비스의 HTTPS/443 endpoint로 나갈 길이 필요합니다. NAT Gateway를 통하거나, VPC 안에 SSM interface endpoint를 만듭니다. Interface endpoint는 서비스별·가용 영역별 시간 요금과 데이터 처리 요금이 있어 사용하지 않을 때도 켜져 있으면 비용이 생길 수 있습니다.</p></article>
-      </div>
-      <p><b>이름이 왜 endpoint인가요?</b> AWS 서비스 쪽으로 향하는 private 진입 지점을 VPC 안에 만들어 주기 때문입니다. DNS가 SSM 서비스 이름을 그 endpoint network interface의 private IP로 해석하고, Agent는 그 주소로 outbound 연결을 엽니다. Endpoint가 인스턴스의 인바운드 22번 포트를 열거나 IAM 권한을 대신 주지는 않습니다.</p>
-      <p class="caption">SSM Agent는 <code>ssm</code> 및 <code>ssmmessages</code> 서비스 endpoint와 HTTPS/443으로 통신합니다. 오래된 Agent/구성에서는 <code>ec2messages</code>가 추가로 필요할 수 있습니다. 실제 구성 시점의 Agent 버전과 AWS Region 요구사항을 확인하세요.</p>
-    </section>
-
-    <section id="bastion">
-      <p class="handoff">이번에는 ①→⑤ 전체 접속 방식을 바꾸는 선택지입니다. Bastion은 SSH로 사설 서버에 접근할 때 중간에 두는 점프 서버이며 위 SSM 경로의 필수 구성요소가 아닙니다.</p>
-      <span class="tag">Bastion과 SSM</span>
-      <h2>SSH 경로에 중간 서버가 필요할 때 Bastion을 둡니다</h2>
-      <div class="journey-options" aria-label="사설 서버에 접근하는 세 가지 선택 경로">
-        <article><b>점프 서버 경로 · SSH 중심</b><p>내 컴퓨터 → Bastion → 사설 EC2. 첫 연결은 Bastion에, 두 번째 연결은 Bastion에서 사설 서버에 엽니다. 사설 EC2가 외부에서 직접 닿지 않을 때 중간 진입점 역할을 합니다.</p></article>
-        <article><b>Agent 경로 · SSM 중심</b><p>내 컴퓨터 → Session Manager ↔ 사설 EC2의 Agent. 사설 EC2 자체가 관리 대상이고 AWS 서비스로 나갈 경로가 있으면 Bastion을 거치지 않고 세션을 엽니다. TRACEBACK이 쓰는 접속 방식입니다.</p></article>
-        <article><b>혼합 경로 · SSM으로 Bastion에 진입</b><p>내 컴퓨터 → Session Manager ↔ Bastion의 Agent → 사설 대상. SSM은 Bastion 접속을 보호하고, Bastion은 그 다음 사설 대상에 접근합니다. <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/access-a-bastion-host-by-using-session-manager-and-amazon-ec2-instance-connect.html">AWS의 구성 예시</a>가 있습니다.</p></article>
-      </div>
-      <div class="split">
-        <article class="card network"><h3>Bastion이란?</h3><p>일반 네트워크 용어로는 외부 사용자와 내부 서버 사이에 두는 점프용 서버입니다. 사용자는 먼저 Bastion에 접속하고, 거기서 사설망의 대상 서버로 다시 연결합니다. 보통 대상 EC2는 공인 인터넷에 직접 노출하지 않습니다.</p></article>
-        <article class="card aws"><h3>우리의 현재 구조</h3><p>개발 EC2가 SSM 관리 대상으로 등록되어 있으므로 각 환경 EC2에 직접 Session Manager로 접속하면 됩니다. 운영 EC2가 생겨도 권한을 dev/prod 인스턴스별로 제한해 각각 직접 접속할 수 있습니다. SSM은 Bastion을 통해서도 쓸 수 있지만, 현재 두 서버 접근만을 위해 중간 EC2를 추가하면 관리 대상과 비용이 늘어납니다.</p></article>
-      </div>
-      <p>나중에 사설 네트워크 내부의 여러 서버를 통제된 단일 진입점으로 관리해야 한다면 Bastion이나 SSM port forwarding을 별도 설계합니다. SSM을 쓰기 위해 Bastion을 만들 필요는 없습니다.</p>
-    </section>
-
-    <section id="troubleshooting">
-      <p class="handoff">마지막으로 전체 지도 ①~⑤ 중 어디서 끊겼는지 역순으로 확인합니다. 에러가 난 위치에 따라 신원·권한·출구·Agent를 분리해 봅니다.</p>
-      <span class="tag">오류가 나면 확인할 곳</span>
-      <h2>접속 문제는 네트워크와 권한을 분리해 찾습니다</h2>
-      <div class="trouble"><strong>다른 계정 번호 출력</strong><span><code>--profile traceback-dev</code>를 빠뜨렸거나 프로필 선택이 잘못됐습니다. 계정 ID <code>968579693658</code>를 확인하기 전에는 다음으로 진행하지 않습니다.</span></div>
-      <div class="trouble"><strong>SSO 계정/역할이 목록에 없음</strong><span>IAM Identity Center에서 사용자에게 대상 AWS 계정과 SSM 권한이 있는 Permission Set을 할당했는지 확인합니다. CLI 옵션으로 우회할 수 있는 네트워크 문제가 아닙니다.</span></div>
-      <div class="trouble"><strong>AccessDeniedException</strong><span>사용자 Permission Set에 <code>ssm:StartSession</code>과 대상 인스턴스 권한이 있는지 확인합니다. EC2 인스턴스 프로파일 권한과 사용자의 세션 권한은 별개입니다.</span></div>
-      <div class="trouble"><strong>TargetNotConnected</strong><span>EC2가 실행 중인지, SSM Agent가 Online인지, Agent의 IAM instance profile이 붙었는지, EC2가 SSM 서비스로 HTTPS/443 아웃바운드 통신할 수 있는지 점검합니다.</span></div>
-      <div class="trouble"><strong>plugin을 찾을 수 없음</strong><span>설치 위치를 확인하고 필요하면 <code>export PATH="$HOME/.local/bin:$PATH"</code>를 실행합니다. 설치 위치는 OS와 설치 방법에 따라 달라질 수 있습니다.</span></div>
-      <div class="trouble"><strong>SSH timeout</strong><span>예상된 결과입니다. 현재 보안 그룹에 인바운드 22가 없으므로 SSH 대신 Session Manager를 사용합니다.</span></div>
-      <div class="callout"><strong>RDS는 별도 연결입니다.</strong> EC2에 SSM 셸을 열었다고 내 컴퓨터가 RDS에 연결되는 것은 아닙니다. RDS는 private 상태이며 5432는 EC2 보안 그룹에서 오는 연결만 허용합니다. 데이터베이스에 접속하려면 먼저 EC2에서 실행하거나 SSM port forwarding을 별도로 설정해야 합니다.</div>
+      <p>사설 서브넷으로 옮기면 NAT Gateway나 SSM용 Endpoint가 필요합니다. Endpoint는 쓰지 않아도 시간당 요금이 듭니다. 대상은 <code>ssm</code>, <code>ssmmessages</code>이고 오래된 Agent는 <code>ec2messages</code>도 필요합니다.</p>
+</div></details>
     </section>
 
     <section id="sources">
-      <h2>공식 문서와 프로젝트 설정</h2>
+      <h2>더 볼 자료</h2>
+      <details class="more" id="current-state"><summary>현재 개발 환경 값</summary><div>
+<dl class="plain">
+        <dt>EC2</dt><dd><code>traceback-development-app</code> · <code>i-051f85a1ac4e64a2c</code> · 서울</dd>
+        <dt>EC2 역할</dt><dd><code>traceback-development-ec2</code> · Agent Online 확인</dd>
+        <dt>보안 그룹</dt><dd>들어옴 80·443, 나감 전체 허용</dd>
+        <dt>내 권한</dt><dd><code>AdministratorAccess</code>. 접속만 하기에는 넓어서 나중에 줄여야 합니다</dd>
+      </dl><p>문서를 쓴 시점의 값입니다. 접속 전에 다시 확인합니다. <a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/deployment.md">docs/deployment.md</a> · <a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/todo.md">docs/todo.md</a></p>
+</div></details><details class="more"><summary>공식 문서</summary><div>
+
+      
       <ul>
         <li><a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html">AWS: Session Manager 개요</a> — 인바운드 포트, Bastion, SSH 키 없이 접속하는 방식</li>
         <li><a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html">AWS: Session Manager 세션 시작</a> — 콘솔 및 CLI 절차</li>
@@ -333,8 +242,10 @@ namei -l /opt/traceback</code></pre><p>관리 권한이 부여된 경우에만 <
         <li>저장소: <a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/deployment.md">docs/deployment.md</a>, <a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/todo.md">docs/todo.md</a></li>
       </ul>
       <p class="caption">일반 네트워크 설명은 AWS 기능 설명과 구분해 작성했습니다. AWS IAM, SSM Agent 정책, 보안 그룹 등은 AWS 전용 기능입니다.</p>
+    
+</div></details>
     </section>
-    <footer>TRACEBACK development access guide · 값은 문서 작성 시점의 개발 환경 기준입니다. 비밀 키, 비밀번호, MFA 코드는 이 파일이나 저장소에 넣지 마세요.<p><strong>다음 순서:</strong> <a href="2-dev-server-first-deployment.html">2. 첫 서버 배포와 CI/CD 설정</a> · <a href="3-development-ip-domain-guide.html">3. 개발 서버 IP와 도메인</a> · <a href="4-dns-resolution-map.html">4. DNS가 이름을 찾는 과정</a></p></footer>
+    <footer>비밀 키, 비밀번호, MFA 코드는 이 문서나 저장소에 넣지 않습니다.</footer>
   </main>
   <script>
     const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -359,6 +270,6 @@ namei -l /opt/traceback</code></pre><p>관리 권한이 부여된 경우에만 <
       });
     });
   </script>
-  <script src="navigation.js?v=4" defer></script>
+  <script src="navigation.js?v=5" defer></script>
 </body>
 </html>

@@ -28,152 +28,80 @@
   <header class="hero">
     <a href="index.html" class="hub-return extracted-inline-2">← 전체 학습 목차</a>
     <div class="wrap">
-      <div class="eyebrow">TRACEBACK · AWS development · first release</div>
+      <div class="eyebrow">TRACEBACK · 첫 개발 배포</div>
       <h1>개발 서버 첫 배포와<br>Vercel·RDS 연결 순서</h1>
-      <p>지금 가진 EC2, RDS, S3, Vercel이 어떤 역할을 하고, 어디를 먼저 설정해야 하는지 한 흐름으로 정리합니다. 서버에 SSH로 들어가 <code>git pull</code>하는 배포 방식이 아니라 GitHub Actions가 검증한 Docker 이미지를 EC2에 전달하도록 이미 구성돼 있습니다.</p>
-      <span class="hero-note">일반 원리와 선택지를 설명한 뒤 TRACEBACK의 선택과 이유를 표시합니다.</span>
-      <span class="hero-note">현재 권장안: ① dev는 dev로 운영하고, 준비가 되면 prod를 별도 구축</span>
-      <p class="small">이 페이지는 이전 배포 설정 기록입니다. 현재 두 배포 경로와 환경별 설정은 <a href="flow-3-deploy.html">TRACEBACK 배포 구성</a>에 있습니다. 세 workflow의 줄별 원문은 <a href="traceback-system-guide.html#code">구현 참고</a>에 있습니다.</p>
+      <p><b>GitHub Actions가 만든 이미지를 EC2가 받아 실행합니다.</b> 2026-10-04 기준으로 TLS 인증서가 없어 API 요청은 443 포트에서 막혀 있습니다.</p>
     </div>
   </header>
-  <nav class="nav" aria-label="문서 목차"><div class="wrap"><a href="#big-picture">큰 흐름</a><a href="#launch-order">설정 순서·막힌 곳</a><a href="#status">현재 상태</a><a href="#db-choice">DB 구성</a><a href="#flow">연결 구조</a><a href="#cicd-iam">GitHub·IAM·ECR</a><a href="#deploy-code">배포 코드 해설</a><a href="#proxy">Nginx·HTTPS</a><a href="#glossary">용어</a><a href="#choice">운영 선택</a><a href="#steps">작업 순서</a><a href="#env">환경변수</a><a href="#cost">비용·보안</a></div></nav>
-
   <main class="wrap">
     <section class="section" id="big-picture">
-      <h2>웹 서비스에는 요청 경로와 배포 경로가 따로 있습니다</h2>
-      <p class="lead">먼저 어떤 웹 서비스에도 적용할 수 있는 두 흐름을 보세요. 고객 요청은 화면에서 API와 DB로, 새 코드는 저장소에서 검증·이미지 저장소를 거쳐 서버로 갑니다. 아래 그림의 이름은 구성요소의 <b>역할</b>입니다. 그 다음 TRACEBACK이 선택한 제품과 준비 상태를 대입합니다.</p>
-      <div class="grid two">
-        <article class="panel"><h3>① 고객 요청의 일반 경로</h3><div class="route-diagram" role="img" aria-label="브라우저와 프런트엔드에서 DNS를 통해 서버 주소를 찾고 HTTPS 진입점, API, 데이터베이스로 요청이 흐릅니다"><span>브라우저·프런트</span><b>→</b><span>DNS·주소</span><b>→</b><span>HTTPS 진입점·API</span><b>→</b><span>데이터베이스</span></div><p>주소 조회, TLS 연결, 애플리케이션 처리, DB 접근은 각각 별도로 준비·검증합니다.</p></article>
-        <article class="panel"><h3>② 새 코드의 일반 배포 경로</h3><div class="route-diagram" role="img" aria-label="코드 저장소에서 테스트를 거쳐 이미지 저장소에 게시하고 배포 명령으로 서버에 실행합니다"><span>코드 저장소</span><b>→</b><span>CI 검사·이미지</span><b>→</b><span>배포 명령</span><b>→</b><span>실행 서버</span></div><p>CI의 성공은 이미지와 코드 검증입니다. 실제 서비스 가능 여부는 서버 배포와 외부 요청까지 확인해야 합니다.</p></article>
-      </div>
-      <details class="learning"><summary>TRACEBACK은 이 일반 경로에 무엇을 사용하나요?</summary><p>고객 요청은 Vercel 프런트 → Route 53 A 레코드·EIP → EC2의 Nginx·Django → private RDS로 구성합니다. 배포는 GitHub Actions → AWS OIDC 권한 → ECR 이미지 → SSM 명령 → EC2 Docker로 구성합니다. DNS/EIP·EC2 도구·ECR pull 권한·Vercel rewrite는 준비됐습니다. TLS 인증서·443 프록시·서버 환경 파일·앱 배포는 아래 상태 흐름에서 미완료로 표시합니다.</p></details>
-      <details class="learning"><summary>CI가 통과했는데도 브라우저에서 API가 실패할 수 있나요?</summary><p>그렇습니다. CI는 코드·이미지·임시 테스트 환경을 검사합니다. DNS 이름이 실제 서버 IP를 알려줘도, 서버의 443 수신 프로그램과 TLS 인증서, reverse proxy, 앱, DB 연결이 없으면 브라우저 요청은 끝까지 통과하지 못합니다. 그래서 아래 설정 순서에서 각 경계를 따로 확인합니다.</p></details>
-      <div class="guide-route" aria-label="이 문서의 섹션들이 이어지는 네 단계">
-        <article><strong>① 무엇이 준비됐나</strong><p>주소·권한·서버·DB의 선행 조건과 현재 막힌 곳을 확인합니다.</p><a href="#launch-order">설정 순서</a> · <a href="#status">상태</a></article>
-        <article><strong>② 요청은 어디로 가나</strong><p>고객 요청 경로와 끝에 있는 DB를 연결합니다.</p><a href="#db-choice">DB</a> · <a href="#flow">요청</a></article>
-        <article><strong>③ 코드는 어떻게 도착하나</strong><p>GitHub 권한, 이미지, SSM 명령과 실제 배포 코드를 읽습니다.</p><a href="#cicd-iam">IAM</a> · <a href="#deploy-code">코드</a></article>
-        <article><strong>④ 두 경로가 만나는 곳</strong><p>배포한 앱이 인터넷 요청을 받도록 네트워크와 HTTPS 진입점을 점검합니다.</p><a href="#network-audit">네트워크</a> · <a href="#proxy">프록시</a></article>
-        <article><strong>⑤ 실제로 무엇을 입력하나</strong><p>환경 선택, 설정값, 비용·보안을 검토합니다. 용어는 언제든 찾아봅니다.</p><a href="#choice">선택</a> · <a href="#steps">실행</a> · <a href="#env">환경값</a> · <a href="#glossary">용어</a></article>
-      </div>
-    </section>
-    <section class="section" id="launch-order">
-      <p class="handoff">위의 두 경로가 실제로 만나려면 무엇을 먼저 준비해야 하는지 확인합니다. 여기의 순서는 작업 선행 관계입니다.</p>
-      <h2>설정 순서와 지금 막힌 위치</h2>
-      <p class="lead">왼쪽에서 오른쪽으로, 윗줄 다음 아랫줄로 읽습니다. 한 칸의 설정이 끝나도 다음 칸까지 통과해야 브라우저에서 로그인이 됩니다. 이 순서는 실제 첫 개발 배포를 위한 선행 관계입니다.</p>
-      <div class="launch-key"><span>🟢 설정·확인됨</span><span>🟠 일부 설정, 연결 미검증</span><span>🔴 선행 작업이 없어 현재 통과 불가</span></div>
-      <div class="launch-map" aria-label="개발 배포의 선행 작업과 현재 상태">
-        <article class="done"><strong>주소와 네트워크</strong><p>Route 53 A → EIP → EC2, 80/443 인바운드, SSM 접속 확인. NACL 세부 점검은 남음.</p><a href="3-development-ip-domain-guide.html#setup">IP·DNS 설정 읽기 →</a></article>
-        <article class="done"><strong>EC2의 실행 권한·도구</strong><p>SSM·ECR pull IAM, Docker·Compose·AWS CLI 설치 확인. 아직 앱 이미지는 없음.</p><a href="#cicd-iam">IAM·ECR 읽기 →</a></article>
-        <article class="pending"><strong>RDS와 서버 환경변수</strong><p>private RDS와 5432 규칙은 있음. 앱 DB 사용자·백업 확인·<code>.env</code> 작성·실제 연결은 남음.</p><a href="#env">환경변수 읽기 →</a></article>
-        <article class="blocked"><strong>인증서와 Nginx</strong><p>Nginx HTTP와 ACME 검증 경로는 확인됨. TLS 인증서와 443 수신·프록시가 없어 현재 API 443 연결이 거부됨.</p><a href="#https-sequence">HTTPS 순서 읽기 →</a></article>
-        <article class="pending"><strong>GitHub → ECR → EC2</strong><p>OIDC·Environment·빈 ECR은 준비됨. development push 배포와 앱 health check는 미검증.</p><a href="#deploy-code">배포 코드 읽기 →</a></article>
-        <article class="done"><strong>Vercel 새 배포</strong><p><code>DJANGO_ORIGIN</code>을 적용해 재배포함. rewrite는 동작하지만 API 443 연결 거부로 인증 경로는 502.</p><a href="#env">Vercel 변수 읽기 →</a></article>
-        <article class="blocked"><strong>브라우저 인증 검증</strong><p><code>/_allauth</code> 200, 쿠키·CSRF, 이메일·Kakao는 앞 단계가 끝나야 확인 가능.</p><a href="#steps">최종 검사 읽기 →</a></article>
-        <article class="pending"><strong>운영 환경은 나중에</strong><p>별도 prod EC2·RDS·Vercel 프로젝트는 아직 준비 전. dev 검증 후 같은 digest 승격.</p><a href="#choice">환경 분리 이유 →</a></article>
-      </div>
-      <p class="small">현재 443 연결 거부는 EC2에 443 수신 설정이 없는 것으로 확인했습니다. TLS와 앱을 올린 뒤에는 별도의 프록시·DB·인증 오류가 있는지 다시 검사해야 합니다.</p>
-    </section>
-    <section class="section" id="status">
-      <p class="handoff">방금 본 선행 조건을 현재 TRACEBACK 개발 환경에 대입합니다. 준비된 것과 아직 검증하지 못한 것을 구분합니다.</p>
-      <h2>현재 준비 상태</h2>
-      <p class="lead">GitHub와 AWS의 배포 신뢰 경로(OIDC·IAM·ECR), EC2의 ECR pull 권한과 Docker 도구까지 준비됐습니다. 첫 배포 전에 런타임 설정과 TLS를 완료해야 합니다. ECR 이미지는 <code>development</code> push 이후 GitHub Actions가 빌드합니다.</p>
-      <div class="grid three">
-        <article class="panel"><div class="state"><span class="mark">✓</span><div><span class="badge done">확인됨</span><strong>EC2 · SSM 접속</strong><p><code>traceback-development-app</code>, <code>i-051f85a1ac4e64a2c</code>, Seoul. 로컬에서 <code>aws ssm traceback-dev</code> 접속 가능.</p></div></div></article>
-        <article class="panel"><div class="state"><span class="mark">!</span><div><span class="badge pending">일부 준비</span><strong>EC2 · 앱 실행 준비</strong><p>ECR pull 권한·Docker·Compose·AWS CLI는 확인했습니다. 서버 <code>/opt/traceback/.env</code>와 앱 이미지는 아직 없고, <code>development</code> 배포도 실행 전입니다.</p></div></div></article>
-        <article class="panel"><div class="state"><span class="mark">!</span><div><span class="badge pending">재배포됨 · API 미연결</span><strong>Vercel 환경별 Django 연결</strong><p>Production Branch는 <code>development</code>입니다. <code>DJANGO_ORIGIN</code>을 적용한 재배포는 Ready이며 rewrite 요청은 API 443 연결 거부로 502입니다.</p></div></div></article>
-        <article class="panel"><div class="state"><span class="mark">✓</span><div><span class="badge done">만들어짐</span><strong>RDS · private PostgreSQL</strong><p>비공개 RDS와 EC2 보안 그룹에서만 허용하는 5432 규칙이 있습니다. 실제 앱 DB 계정·URL 연결 검증은 남았습니다.</p></div></div></article>
-        <article class="panel"><div class="state"><span class="mark">✓</span><div><span class="badge done">만들어짐</span><strong>S3 · 비공개 버킷</strong><p>버킷은 비어 있고 업로드 코드·EC2의 S3 권한은 없습니다. 업로드 기능 전까지 연결할 필요가 없습니다.</p></div></div></article>
-        <article class="panel"><div class="state"><span class="mark">✓</span><div><span class="badge done">코드 준비됨</span><strong>Django 개발 보안 설정</strong><p><code>config.settings.development</code>는 <code>DEBUG=False</code>와 secure cookie/proxy 설정을 사용합니다. 실제 EC2 환경변수에 allowed host·CSRF origin을 채우고 HTTPS 경로에서 검증해야 합니다.</p></div></div></article>
-        <article class="panel"><div class="state"><span class="mark">✓</span><div><span class="badge done">AWS/GitHub 준비됨</span><strong>OIDC · IAM · ECR · GitHub Environment</strong><p>GitHub가 장기 AWS 키 없이 IAM 배포 역할을 맡도록 구성했습니다. private ECR은 만들어졌지만 아직 이미지가 없습니다.</p></div></div></article>
-      </div>
-      <div class="notice warn"><strong>현재 준비 상태:</strong> API 도메인 → EIP → EC2 연결, Nginx HTTP 80과 ACME 검증 경로를 확인했습니다. 다음은 TLS 인증서 발급과 Nginx 443 프록시입니다. 그 뒤에도 서버 <code>.env</code>·RDS 앱 계정·ECR 이미지 배포가 끝나야 Django API가 응답합니다.</div>
-    </section>
-
-
-    <section class="section" id="db-choice">
-      <p class="handoff">이제 고객 요청 경로의 끝인 데이터베이스부터 확대합니다. 로컬 개발 DB와 AWS의 RDS는 같은 앱이 쓰더라도 저장 위치가 다릅니다.</p>
-      <h2>로컬 Docker DB와 AWS RDS는 역할이 달라요</h2>
-      <p class="lead">현재 프로젝트의 기본 구성은 로컬·CI·AWS 환경마다 분리된 PostgreSQL입니다. 앱 컨테이너를 쓴다고 dev/prod에서도 DB 컨테이너를 써야 하는 것은 아닙니다.</p>
-      <div class="grid three">
-        <article class="panel"><span class="badge done">로컬 개발</span><h3>Docker Compose PostgreSQL</h3><p>개발자 Mac에서 앱을 빠르게 실행하고 테스트하는 개인 DB입니다. 네트워크 연결 없이 쓸 수 있고 데이터를 쉽게 초기화할 수 있습니다.</p><p><code>docker compose up -d db</code></p><p class="small">현재 기본은 PostgreSQL 17, host port 15432. 로컬 데이터는 AWS dev RDS와 공유하지 않습니다.</p></article>
-        <article class="panel"><span class="badge pending">AWS dev·prod</span><h3>환경별 관리형 RDS</h3><p>개발 EC2의 Django 컨테이너는 private dev RDS에, 나중에 prod EC2 앱은 별도 prod RDS에 연결합니다.</p><p>Compose overlay가 내부 <code>db</code> 컨테이너를 제거하고, 각각의 <code>TRACEBACK_DATABASE_URL</code>을 요구합니다.</p><p class="small">EC2의 IAM 역할은 네트워크를 열어주지 않습니다. RDS security group의 5432 source와 앱 DB 계정·URL이 모두 맞아야 합니다.</p></article>
-        <article class="panel"><span class="badge">GitHub CI</span><h3>일회성 테스트 PostgreSQL</h3><p>CI workflow가 테스트 job 동안 임시 PostgreSQL service를 띄웁니다. 이것은 로컬 DB도 RDS도 아니며, CI 완료 후 없어집니다.</p><p class="small">세 DB는 같은 PostgreSQL major version을 쓰고 migration으로 schema를 맞추되, 데이터베이스 자체와 사용자 데이터는 공유하지 않습니다.</p></article>
-      </div>
-      <div class="flow extracted-inline-3" aria-label="로컬과 AWS에서 Django가 사용하는 데이터베이스">
+      <h2 id="flow">요청은 Vercel을 거치고, 코드는 ECR을 거쳐 EC2로 갑니다</h2>
+      <div class="flow">
+        <p class="lane-title">A · 사용자가 API를 요청할 때</p>
         <div class="lane">
-          <div class="node front"><b>로컬 Django</b><small>host-run 또는 app container</small></div><div class="node aws"><b>Local Docker DB</b><small>Compose `db`, 개인 개발 데이터</small></div>
-          <div class="node front"><b>AWS EC2 Docker app</b><small>dev와 prod에서 동일한 앱 이미지</small></div><div class="node db"><b>각 환경의 RDS</b><small>dev DB와 prod DB는 별도 endpoint·계정·비밀값</small></div>
-          <div class="node extracted-inline-4"><b>경계</b><small>로컬 DB → RDS로 자동 복사되지 않음. CI/CD도 앱 이미지만 배포</small></div>
+          <div class="node front"><b>브라우저</b><small>Vercel 주소로 요청</small></div>
+          <div class="node front"><b>Vercel</b><small>API 경로만 서버로 전달</small></div>
+          <div class="node aws"><b>API 도메인</b><small>EC2의 고정 IP로 연결</small></div>
+          <div class="node aws"><b>EC2 Nginx → Django</b><small>HTTPS를 받아 앱에 전달</small></div>
+          <div class="node db"><b>private RDS</b><small>EC2에서만 접속</small></div>
         </div>
       </div>
-      <div class="notice"><strong>이게 일반적인 이유:</strong> 로컬 DB는 빠르고 안전한 작업 공간이고, RDS는 공유·백업·운영을 담당합니다. 스키마를 바꾸는 migration은 같은 앱 코드로 각 환경에 적용하지만, 로컬 테스트 데이터나 비밀번호는 dev/prod로 복사하지 않습니다.</div>
-    </section>
-
-    <section class="section" id="flow">
-      <p class="handoff">DB 선택을 고객 요청 경로의 전체 그림에 다시 연결합니다. 프런트와 백엔드, DB가 어느 순서로 대화하는지 봅니다.</p>
-      <h2>요청과 배포는 두 개의 흐름입니다</h2>
-      <p class="lead">브라우저 요청 경로와 코드 배포 경로는 별도로 이어집니다. RDS는 앱 내부망에 있고, S3는 현재 업로드 기능이 생길 때까지 비어 있어도 됩니다.</p>
-      <div class="flow" aria-label="브라우저에서 RDS까지의 요청 흐름">
-        <p class="lane-title">A · 사용자가 로그인하거나 API를 요청할 때</p>
-        <div class="lane">
-          <div class="node front"><b>브라우저</b><small>Vercel 도메인의 <code>/_allauth</code>, <code>/accounts</code>, 나중의 <code>/api</code></small></div>
-          <div class="node front"><b>Vercel SSR + rewrite</b><small>브라우저 주소는 그대로 두고, 해당 경로만 개발 Django 원본에 전달</small></div>
-          <div class="node aws"><b>HTTPS · 개발 API 도메인</b><small>DNS와 인증서가 유효한 주소. Vercel rewrite의 upstream</small></div>
-          <div class="node aws"><b>EC2 Nginx → Django</b><small>Nginx가 TLS 종료 후 컨테이너의 loopback 포트 8000으로 전달</small></div>
-          <div class="node db"><b>private RDS</b><small>EC2 보안 그룹에서만 PostgreSQL 5432 연결</small></div>
-        </div>
-        <div class="lane-note"><strong>현재 끊기는 곳:</strong> Vercel rewrite는 적용됐지만 API 원본의 443 수신·TLS가 없어 요청이 502가 됩니다. EC2 Nginx HTTP는 동작하며, Django 환경변수·RDS 앱 계정·앱 배포도 남았습니다. <strong>S3:</strong> 현재는 비공개 버킷만 준비됨. 이미지 업로드 기능이 구현되면 필요한 prefix에만 앱 IAM 권한을 추가합니다.</div>
-      </div>
-      <div class="flow extracted-inline-5" aria-label="GitHub에서 EC2까지의 배포 흐름">
-        <p class="lane-title">B · development 브랜치 코드가 검증된 뒤</p>
+      <div class="flow extracted-inline-5">
+        <p class="lane-title">B · development 브랜치에 push할 때</p>
         <div class="deploy-lane">
-          <div class="node front"><b>GitHub push</b><small>배포할 코드가 <code>development</code>에 병합됨</small></div>
-          <div class="node front"><b>CI · quality + test</b><small>둘 다 성공해야 개발 배포가 이어짐</small></div>
-          <div class="node aws"><b>OIDC → ECR</b><small>GitHub 임시 권한으로 SHA 태그 이미지 push, digest 고정</small></div>
-          <div class="node aws"><b>SSM → EC2</b><small>이미지 pull, migration, Compose 실행·healthcheck</small></div>
-          <div class="node db"><b>개발 앱 확인</b><small>외부 HTTPS, 로그인·메일·Kakao와 DB 확인</small></div>
+          <div class="node front"><b>GitHub push</b><small>development에 병합</small></div>
+          <div class="node front"><b>검사</b><small>quality·test 통과</small></div>
+          <div class="node aws"><b>ECR</b><small>이미지 저장</small></div>
+          <div class="node aws"><b>SSM → EC2</b><small>이미지 받아 실행</small></div>
+          <div class="node db"><b>외부 확인</b><small>로그인·DB 점검</small></div>
         </div>
-        <div class="lane-note"><strong>EC2에서 <code>git pull</code>하지 않습니다.</strong> 현재 <code>deploy-development.yml</code>은 GitHub Actions가 이미지 빌드·배포를 맡습니다. EC2는 Git 저장소가 아니라 이미지 실행 호스트입니다. Vercel은 client Git 저장소 배포를 따로 처리합니다.</div>
+      </div>
+      <details class="more"><summary>검사가 통과했는데 왜 API가 실패할 수 있나요?</summary><div>
+<p>검사는 코드와 이미지만 봅니다. 실제 요청은 DNS, 443 포트, 인증서, Nginx, 앱, DB가 모두 준비돼야 끝까지 갑니다.</p>
+</div></details>
+    </section>
+
+    <section class="section" id="launch-order">
+      <h2 id="status">지금 막힌 곳은 4번, 인증서와 Nginx 443입니다</h2>
+      <p class="lead">번호는 작업 순서입니다. 앞 칸이 끝나야 다음 칸을 확인할 수 있습니다. <span class="small">2026-10-04 기준</span></p>
+      <div class="launch-key"><span>🟢 확인됨</span><span>🟠 일부만 됨</span><span>🔴 막힘</span></div>
+      <div class="launch-map">
+        <article class="done"><strong>주소와 네트워크</strong><p>도메인 → EC2 연결, 80·443 허용</p><a href="3-development-ip-domain-guide.html#setup">IP·DNS →</a></article>
+        <article class="done"><strong>EC2 권한·도구</strong><p>SSM, ECR 받기, Docker 설치</p><a href="#cicd-iam">권한 →</a></article>
+        <article class="pending"><strong>RDS·환경변수</strong><p>남음: 앱 DB 계정, <code>.env</code></p><a href="#env">환경변수 →</a></article>
+        <article class="blocked"><strong>인증서와 Nginx</strong><p>HTTP 80은 응답, 443은 거부</p><a href="#https-sequence">HTTPS 순서 →</a></article>
+        <article class="pending"><strong>GitHub → ECR → EC2</strong><p>권한은 준비, 배포는 실행 전</p><a href="#deploy-code">배포 코드 →</a></article>
+        <article class="done"><strong>Vercel 재배포</strong><p>전달은 되지만 API가 502</p><a href="#env">Vercel 변수 →</a></article>
+        <article class="blocked"><strong>로그인 검증</strong><p>앞 단계가 끝나야 가능</p><a href="#steps">최종 검사 →</a></article>
+        <article class="pending"><strong>운영 환경</strong><p>개발 검증 뒤 따로 구축</p><a href="#choice">분리 이유 →</a></article>
       </div>
     </section>
 
     <section class="section" id="cicd-iam">
-      <p class="handoff">고객 요청 경로와 별개인 코드 배포 경로로 옮깁니다. GitHub가 AWS 자원에 접근할 권한을 어디서 얻는지 확인합니다.</p>
-      <h2>GitHub Actions는 어떤 값으로 AWS에 접근하나요?</h2>
-      <p class="lead">결론부터 보면 <code>AWS_DEPLOY_ROLE_ARN</code>은 AWS에서 맡을 IAM 역할을 지정하고, <code>DEVELOPMENT_INSTANCE_ID</code>는 배포할 EC2를 지정합니다. 두 값은 같은 목적이 아니며, 둘 다 비밀번호나 Access Key가 아닙니다.</p>
-      <details class="learning"><summary>GitHub가 AWS 비밀번호 없이 어떻게 배포할 수 있나요?</summary><p>GitHub Actions 실행은 OIDC 토큰으로 자신의 저장소·브랜치 또는 Environment 정보를 증명합니다. AWS의 역할 신뢰 정책이 이를 확인하면 STS가 잠시 쓸 자격 증명을 발급합니다. 그 역할의 정책이 ECR push와 SSM 명령 범위를 결정합니다. <code>AWS_DEPLOY_ROLE_ARN</code>은 이 역할의 주소이며, 비밀 자격 증명 자체가 아닙니다. <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html">AWS: OIDC 역할 신뢰</a></p></details>
-      <details class="learning"><summary>왜 GitHub 역할과 EC2 역할을 따로 두나요?</summary><p>GitHub runner는 이미지를 <b>게시</b>하고 대상 인스턴스에 배포 명령을 보냅니다. EC2는 자신에게 붙은 역할로 이미지를 <b>내려받아 실행</b>합니다. 두 작업의 주체와 필요한 API 권한이 다릅니다. 사람의 로컬 SSM 세션 시작 권한도 이 둘과 별도로 관리합니다. <a href="1-aws-ssm-ssh-learning-guide.html#aws-terms">SSM의 신원 구분 보기</a></p></details>
-
-      <div class="flow" aria-label="GitHub Actions가 OIDC로 AWS에 접근하고 ECR과 SSM을 이용하는 구조">
-        <p class="lane-title">한 번의 development push가 배포되는 길</p>
-        <div class="deploy-lane">
-          <div class="node front"><b>GitHub Actions</b><small>development push 후 Quality·Test를 먼저 실행</small></div>
-          <div class="node front"><b>OIDC ID token</b><small><code>id-token: write</code>로 이 실행을 증명</small></div>
-          <div class="node aws"><b>AWS STS → deploy role</b><small>신뢰 조건이 저장소와 development Environment를 확인하고 임시 자격 증명을 발급</small></div>
-          <div class="node aws"><b>ECR push + SSM</b><small>이미지를 SHA tag로 저장하고 지정한 EC2에 배포 명령 전달</small></div>
-          <div class="node db"><b>EC2 instance role</b><small>별도 역할로 ECR에서 image pull 후 Docker Compose로 실행</small></div>
-        </div>
-        <div class="lane-note"><strong>중요한 경계:</strong> GitHub deploy role은 이미지 <em>push</em>와 SSM 배포 명령을 허용합니다. EC2 instance role은 서버가 이미지 <em>pull</em>하는 권한을 가집니다. 두 역할을 하나로 합치지 않습니다. 현재 EC2에는 SSM과 ECR pull 권한이 모두 있습니다. ECR 이미지 빌드·push는 아직 <code>development</code> push가 없어 실행 전입니다.</div>
+      <h2>GitHub는 비밀번호 없이 임시 권한으로 배포합니다</h2>
+      <p class="lead">GitHub 역할은 이미지를 <b>올리고</b> 배포를 명령합니다. EC2 역할은 이미지를 <b>받기만</b> 합니다. 그래서 역할이 둘입니다.</p>
+      <div class="deploy-lane">
+        <div class="node front"><b>GitHub Actions</b><small>실행 신원을 토큰으로 증명</small></div>
+        <div class="node aws"><b>AWS가 확인</b><small>저장소·환경이 맞으면 임시 권한 발급</small></div>
+        <div class="node aws"><b>ECR + SSM</b><small>이미지를 올리고 EC2에 명령</small></div>
+        <div class="node db"><b>EC2</b><small>자기 역할로 이미지를 받아 실행</small></div>
       </div>
-
-      <h3>이름이 비슷해 보여도 맡은 일은 다릅니다</h3>
-      <div class="keyline"><strong><code>AWS_DEPLOY_ROLE_ARN</code></strong><span>“GitHub Actions가 AWS에서 어떤 역할로 행동할까?”에 답합니다. 현재 값은 <code>arn:aws:iam::968579693658:role/traceback-development-deploy</code>. workflow의 <code>role-to-assume</code>에 전달됩니다. ARN은 역할의 주소이고, 그 자체로 로그인 비밀키는 아닙니다.</span></div>
-      <div class="keyline"><strong><code>DEVELOPMENT_INSTANCE_ID</code></strong><span>“SSM 명령을 어느 EC2로 보낼까?”에 답합니다. 현재 대상은 <code>i-051f85a1ac4e64a2c</code>. 개발 전용 스크립트가 이 값을 공통 배포 실행기에 넘깁니다. AWS에 인증하거나 권한을 부여하는 값이 아닙니다.</span></div>
-      <div class="keyline"><strong><code>AWS_REGION</code></strong><span>리소스가 있는 AWS 리전. 현재 <code>ap-northeast-2</code> (서울)입니다. STS 자격 증명을 받는 호출과 ECR/SSM 요청에 함께 쓰입니다.</span></div>
-      <div class="keyline"><strong><code>ECR_REPOSITORY</code></strong><span>이미지 저장소 이름 <code>traceback</code>. 계정 ID와 리전이 포함된 전체 주소는 ECR login/build action이 구성합니다.</span></div>
-
-      <div class="notice"><strong>IAM에서 구분할 두 질문:</strong> Trust relationship은 “누가 이 역할을 맡을 수 있나?”를 정합니다. Permission policy는 “맡은 뒤 무엇을 할 수 있나?”를 정합니다. GitHub OIDC provider와 trust policy가 전자, ECR/SSM 정책이 후자입니다. EC2 instance role은 별도의 주체와 별도 권한입니다. 실제 정책 문서는 <a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/deployment.md">docs/deployment.md의 OIDC·정책 절</a>에 있습니다.</div>
-
-      <div class="iam-grid">
-        <article class="iam-card"><span class="role-label">AWS 계정의 GitHub 배포 역할</span><h3><code>traceback-development-deploy</code></h3><p>GitHub Actions 실행이 OIDC로 임시 사용합니다. 역할의 Trust relationship은 지정된 GitHub OIDC provider를 신뢰하고, <code>sub</code>를 <code>repo:traceback-team/traceback:environment:development</code>로 제한합니다. 따라서 다른 저장소나 Environment는 이 역할을 맡지 못합니다.</p><ul><li>허용: ECR <code>traceback</code>에 이미지 push 및 이미지 조회</li><li>허용: 지정된 EC2에 SSM Run Command 전송·결과 조회</li><li>불허: IAM 역할 생성/수정, 계정 관리자 권한, 임의 EC2 조작</li></ul><p>GitHub workflow는 <code>permissions: id-token: write</code>를 선언하고 <code>aws-actions/configure-aws-credentials</code>에서 이 역할 ARN을 가리킵니다. AWS access key secret은 없습니다.</p></article>
-        <article class="iam-card"><span class="role-label ec2">EC2 인스턴스에 붙는 실행 역할</span><h3><code>traceback-development-ec2</code></h3><p>인스턴스 프로파일을 통해 EC2 안의 AWS CLI/Docker가 사용합니다. 배포 명령 중 EC2가 ECR에서 이미지를 가져오려면 pull 권한이 필요합니다.</p><ul><li>현재 연결됨: <code>AmazonSSMManagedInstanceCore</code> (SSM Agent 관리 통신)</li><li>현재 연결됨: 저장소 <code>traceback</code>의 ECR pull 전용 정책. EC2의 ECR 인증도 확인</li><li>지금은 부여하지 않음: S3 쓰기 권한. 업로드 코드/경로가 생길 때 필요한 bucket prefix만 허용</li></ul><p><strong>아직 배포되지 않은 이유:</strong> PR에서 Quality/Test는 통과했지만 <code>development</code> push가 없어 이미지 빌드·ECR push·EC2 배포 job이 실행되지 않았습니다. 서버 런타임 <code>.env</code>와 TLS 설정도 남았습니다.</p></article>
+      <details class="more"><summary>GitHub에 넣은 값 4개는 무엇인가요?</summary><div>
+<p>모두 위치를 가리키는 값이고 비밀번호가 아닙니다. 저장소 Settings → Environments → development에 넣습니다. <code>.env.dev.git</code>은 기록용이라 자동으로 읽히지 않습니다.</p>
+      <div class="keyline"><strong><code>AWS_DEPLOY_ROLE_ARN</code></strong><span>맡을 역할. <code>arn:aws:iam::968579693658:role/traceback-development-deploy</code></span></div>
+      <div class="keyline"><strong><code>DEVELOPMENT_INSTANCE_ID</code></strong><span>명령을 보낼 EC2. <code>i-051f85a1ac4e64a2c</code></span></div>
+      <div class="keyline"><strong><code>AWS_REGION</code></strong><span>서울. <code>ap-northeast-2</code></span></div>
+      <div class="keyline"><strong><code>ECR_REPOSITORY</code></strong><span>이미지 저장소 이름. <code>traceback</code></span></div>
+</div></details><details class="more"><summary>두 역할은 각각 무엇을 할 수 있나요?</summary><div>
+<div class="iam-grid">
+        <article class="iam-card"><span class="role-label">GitHub 배포 역할</span><h3><code>traceback-development-deploy</code></h3><ul><li><b>누가:</b> 이 저장소의 development 환경만 (<code>repo:traceback-team/traceback:environment:development</code>)</li><li><b>가능:</b> <code>traceback</code> 이미지 올리기·조회, 지정한 EC2에 명령</li><li><b>불가:</b> 다른 EC2 조작, IAM 변경</li></ul></article>
+        <article class="iam-card"><span class="role-label ec2">EC2 실행 역할</span><h3><code>traceback-development-ec2</code></h3><ul><li><b>가능:</b> SSM 통신, <code>traceback</code> 이미지 받기</li><li><b>아직 없음:</b> S3 권한. 업로드 기능이 생기면 추가</li></ul></article>
       </div>
-
-      <div class="iam-card extracted-inline-6"><span class="role-label">GitHub deploy role에 붙인 Permissions policy</span><h3>정책은 작업에 필요한 서비스 API와 대상 자원을 묶습니다</h3><div class="keyline"><strong>ECR 인증</strong><span><code>ecr:GetAuthorizationToken</code> — Docker가 ECR 로그인 token을 받습니다. 이 API는 repository ARN 하나로 제한할 수 없어 Resource <code>*</code>가 필요합니다.</span></div><div class="keyline"><strong>ECR 이미지 동작</strong><span>저장소 <code>traceback</code> ARN에만 <code>DescribeRepositories</code>, <code>DescribeImages</code>, push에 필요한 layer upload·<code>PutImage</code> 권한을 허용합니다.</span></div><div class="keyline"><strong>SSM 배포 요청</strong><span><code>ssm:SendCommand</code>를 AWS 관리 문서 <code>AWS-RunShellScript</code>와 개발 EC2 <code>i-051f85a1ac4e64a2c</code>에 함께 범위 지정합니다. SSM을 통해서만 서버 명령이 들어가고 SSH 22는 열지 않습니다.</span></div><div class="keyline"><strong>SSM 결과 확인</strong><span><code>ssm:GetCommandInvocation</code>은 배포 성공 여부와 출력을 가져옵니다. 현재 이 API 권한은 AWS가 지원하는 리소스 ARN 범위 제한이 어려워 Resource <code>*</code>를 사용합니다.</span></div><p class="small">최종 JSON과 리전/계정/저장소/인스턴스 ARN을 대입하는 예시는 <a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/deployment.md">docs/deployment.md</a>에 있습니다. AWS IAM 화면에서 inline policy 이름 <code>traceback-development-deploy-policy</code>를 확인했습니다.</p></div>
-
-      <h3>지금까지 실제로 설정한 순서</h3>
-      <p class="small">아래 순서대로 AWS와 GitHub 화면을 설정했습니다. 값은 현재 development 설정이며, production은 같은 AWS 계정·리전·ECR 저장소의 이미지 digest를 승격하되 전용 EC2·IAM 역할·GitHub Environment를 준비할 때 구성합니다.</p>
-      <div class="timeline">
+      <p><b>신뢰 관계</b>는 누가 역할을 맡는지, <b>권한 정책</b>은 맡은 뒤 무엇을 하는지 정합니다.</p>
+      <ul><li><code>ecr:GetAuthorizationToken</code>과 <code>ssm:GetCommandInvocation</code>은 대상을 좁히지 못해 Resource가 <code>*</code>입니다.</li><li><code>ssm:SendCommand</code>는 <code>AWS-RunShellScript</code> 문서와 개발 EC2로 제한합니다.</li></ul>
+      <p><a href="https://github.com/traceback-team/traceback/blob/d9ab9611c0b55ff5d5eb14542283c1b638db6a3d/docs/deployment.md">정책 JSON 원문</a> · <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html">AWS: OIDC 역할 신뢰</a></p>
+</div></details><details class="more"><summary>처음부터 다시 설정하려면? · 8단계</summary><div>
+<div class="timeline">
         <article><h3>GitHub Environment를 준비</h3><p>저장소 Settings → Environments → <code>development</code>. 사용 가능한 branch를 <code>development</code> 하나로 제한합니다. workflow가 이 Environment를 지정해야 변수와 보호 설정을 읽습니다.</p></article>
         <article><h3>private ECR 저장소 생성</h3><p>AWS Seoul → ECR → Private repositories에서 <code>traceback</code> 생성. 태그 변경 불가(immutable), 기본 AES-256 암호화. 현재 repository는 비어 있어 첫 성공 배포 전까지 이미지가 없습니다.</p></article>
         <article><h3>GitHub OIDC provider 생성</h3><p>AWS IAM → Identity providers에 provider URL <code>https://token.actions.githubusercontent.com</code>, audience <code>sts.amazonaws.com</code> 등록. GitHub 실행이 서명한 ID token을 AWS가 검증할 수 있게 연결합니다.</p></article>
@@ -183,10 +111,8 @@
         <article><h3>development branch protection 설정</h3><p>PR 병합과 <code>Quality</code>, <code>Test</code> 통과를 요구합니다. 승인 review는 0명, force push와 branch deletion은 차단. 현재 “Do not allow bypassing”는 켜지지 않아 repository 관리자에게 우회 권한이 남아 있습니다.</p></article>
         <article><h3>남은 EC2 준비를 끝내고 첫 push 검증</h3><p>ECR pull 권한과 Docker/Compose/AWS CLI, Nginx HTTP는 준비했습니다. 남은 것은 런타임 <code>/opt/traceback/.env</code>, RDS 앱 계정, 인증서와 Nginx 443 프록시입니다. 이 선행 작업 뒤 <code>development</code> push에서 OIDC→ECR→SSM 전체 흐름을 확인합니다.</p></article>
       </div>
-
-      <h3>설정 화면 캡처</h3>
-      <p class="small">2026-10-03 설정 화면에서 저장된 실제 값과 상태를 캡처했습니다. 이미지를 하나씩 확인한 결과 로그인 이메일, 비밀번호, AWS access key, OAuth secret은 보이지 않습니다. 다만 AWS 계정 ID와 IAM ARN·EC2 ID, 공개 GitHub 저장소명이 보입니다. 이 값은 로그인 자격 증명은 아니지만 인프라 식별자이며 저장소는 공개 상태입니다. 실제 설정 캡처를 요청한 학습 목적에 따라 유지하되, 공개 식별자를 숨기려면 이미지와 문서의 실제 값도 함께 예시값으로 바꿔야 합니다.</p>
-      <p class="lead">화면은 한 줄에 한 장씩 표시합니다. 작은 글자는 이미지를 누르면 원본 1900px 크기 파일이 새 탭에서 열립니다. 캡처는 설정 위치와 당시 상태를 보여주며, 지금의 콘솔 상태는 다시 확인해야 합니다.</p>
+</div></details><details class="more"><summary>설정 화면 10장 보기 · 2026-10-03 캡처</summary><div>
+<p>누르면 원본 크기로 열립니다. 계정 ID·역할 ARN·EC2 ID는 보이지만 비밀번호와 키는 없습니다.</p>
       <div class="shots">
         <figure class="shot"><a href="images/github-environments.png" target="_blank" rel="noopener" aria-label="원본 크기로 이미지 열기"><img src="images/github-environments.png" alt="GitHub 저장소 Environments 목록에서 production, development, local 환경이 나열됨"></a><figcaption><strong>GitHub · Environments 목록</strong> — 저장소 Settings → Environments 진입 위치. 현재 <code>development</code>만 설정했고, 목록에 보이는 <code>production</code>은 나중에 준비합니다.</figcaption></figure>
         <figure class="shot"><a href="images/github-development-environment.png" target="_blank" rel="noopener" aria-label="원본 크기로 이미지 열기"><img src="images/github-development-environment.png" alt="GitHub development Environment 설정 화면: development 브랜치 제한, secrets 없음, 네 environment variables 표시"></a><figcaption><strong>GitHub · development Environment</strong> — 브랜치 제한과 변수 네 개. AWS 배포 역할 ARN은 긴 값이라 화면상 일부가 줄여 보입니다.</figcaption></figure>
@@ -199,251 +125,155 @@
         <figure class="shot"><a href="images/github-development-protection.png" target="_blank" rel="noopener" aria-label="원본 크기로 이미지 열기"><img src="images/github-development-protection.png" alt="GitHub Branch protection rules 목록에 development 규칙 하나가 표시됨"></a><figcaption><strong>GitHub · 브랜치 보호 규칙 목록</strong> — <code>development</code>에 규칙 하나가 연결된 모습입니다.</figcaption></figure>
         <figure class="shot"><a href="images/github-development-branch-rule.png" target="_blank" rel="noopener" aria-label="원본 크기로 이미지 열기"><img src="images/github-development-branch-rule.png" alt="GitHub development branch protection 설정: PR 및 status checks required, force push와 deletion 비허용"></a><figcaption><strong>GitHub · development branch protection</strong> — PR, 상태 검사 두 개, force push와 삭제 규칙을 확인할 수 있습니다.</figcaption></figure>
       </div>
-      <h3>휴대폰에서도 읽기 쉬운지 확인</h3>
-      <figure class="shot extracted-inline-7"><a href="images/dev-server-first-deployment-mobile-preview.png" target="_blank" rel="noopener" aria-label="원본 크기로 이미지 열기"><img src="images/dev-server-first-deployment-mobile-preview.png" alt="390픽셀 폭 모바일에서 열린 첫 배포 학습 문서의 현재 준비 상태"></a><figcaption><strong>문서 모바일 미리보기 · 390px</strong> — 좁은 화면에서는 목차만 가로로 스크롤되고, 본문 카드는 한 열로 쌓입니다. 본문 전체 가로 넘침은 없습니다. 이 이미지는 AWS 설정 캡처가 아니라 문서 레이아웃 확인 화면입니다.</figcaption></figure>
-
-      <h3>ECR을 쓰면 추가 요금이 드나요?</h3>
-      <div class="iam-grid">
-        <article class="iam-card"><h3>저장소 자체는 월정액이 아닙니다</h3><p>ECR은 이미지가 저장된 용량과 인터넷 방향 전송량을 기준으로 과금합니다. 저장 이미지가 아직 없는 현재는 ECR repository 이름만 만들어 둔 데서 이미지 저장 비용이 생기지 않습니다. AWS 가격 페이지 예시는 private image storage <strong>USD 0.10/GB-month</strong>이며, 새 ECR 고객은 첫 1년 동안 private storage 500 MB/month 무료 혜택이 표시됩니다. 계정별 Free Tier 대상 여부를 Billing에서 확인해야 합니다.</p></article>
-        <article class="iam-card"><h3>현재 흐름의 큰 비용 요인은 이미지 보관량</h3><p>같은 서울 리전의 ECR↔EC2 데이터 전송은 AWS 가격표상 무료입니다. GitHub-hosted runner에서 ECR로 push하는 전송도 ECR inbound 과금 대상이 아닙니다. 배포 때마다 SHA tag 이미지가 쌓이므로, 오래된 이미지 보관 정책이 없으면 저장 용량이 누적됩니다. 첫 배포 전 수명주기 정책을 정하되, production 승격·rollback에 필요한 digest를 삭제하지 않도록 해야 합니다.</p></article>
-      </div>
-      <div class="notice warn"><strong>비용 체크:</strong> 지금 만든 ECR은 비어 있고 repository 생성 자체에는 월 정액이 없습니다. 첫 image push부터 저장 용량이 계산됩니다. AWS 크레딧은 청구 상한이 아니므로 <a href="https://aws.amazon.com/ecr/pricing/">Amazon ECR 공식 가격표</a>와 Billing을 확인하세요. 화면에 캡처된 immutable tag 설정은 같은 SHA 이름의 이미지를 덮어쓰지 못하게 해 배포 재현성을 높이지만, 이미지를 자동 삭제하지는 않습니다.</div>
-      <p class="small">더 깊은 접속 인증/SSM 구조는 <a href="1-aws-ssm-ssh-learning-guide.html">SSH와 SSM 학습 가이드</a>, 도메인과 DNS는 <a href="4-dns-resolution-map.html">DNS 가이드</a>, IP 선택은 <a href="3-development-ip-domain-guide.html">개발 IP·도메인 가이드</a>에서 공부합니다. 이 문서는 그 자원들을 CI/CD에 연결하는 전체 흐름을 다룹니다.</p>
+</div></details><details class="more"><summary>ECR 요금은 얼마나 드나요?</summary><div>
+<p><b>저장한 이미지 용량만큼 냅니다.</b> 저장소를 만드는 것은 무료입니다. 비공개 저장소는 GB당 월 0.10달러이고, 새 고객은 첫해에 월 500MB가 무료로 안내됩니다.</p>
+      <p>배포할 때마다 이미지가 쌓이므로 정리 규칙이 필요합니다. 되돌리기에 쓸 이미지는 남깁니다. <a href="https://aws.amazon.com/ecr/pricing/">공식 가격표</a></p>
+</div></details>
     </section>
 
     <section class="section" id="deploy-code">
-      <p class="handoff">AWS에 들어갈 권한을 확인했으니, 이제 그 권한으로 어떤 이미지와 명령을 서버에 보내는지 실제 코드로 따라갑니다.</p>
-      <h2>배포 코드는 어떤 순서로 읽으면 될까요?</h2>
-      <p class="lead">파일 하나가 모든 일을 하는 구조가 아닙니다. Dockerfile이 실행 이미지를 만들고, CI가 검증하며, 환경별 workflow가 이미지 저장과 서버 배포를 고르고, 공통 스크립트가 SSM으로 EC2에 명령을 보냅니다.</p>
-      <div class="read-order" aria-label="배포 코드 읽는 순서">
-        <article><b>1 · Dockerfile</b><small>로컬 개발용과 운영용 이미지 만드는 법</small></article>
-        <article><b>2 · Compose 파일 2개</b><small>공통 설정 + 운영 환경 덮어쓰기</small></article>
-        <article><b>3 · ci.yml</b><small>PR/push 검사와 CD 호출 조건</small></article>
-        <article><b>4 · deploy-development.yml</b><small>development 이미지 build/push 후 EC2 배포</small></article>
-        <article><b>5 · deploy-production.yml</b><small>development에서 검증된 동일 이미지 digest 승격</small></article>
-        <article><b>6 · 환경별 배포 스크립트</b><small>dev/prod 진입점과 공통 SSM 배포 로직</small></article>
+      <h2>이미지는 한 번 만들고, 서버마다 받아 실행합니다</h2>
+      <p class="lead">운영에서도 다시 빌드하지 않고 개발에서 검증한 이미지를 그대로 씁니다. 코드는 이 순서로 읽으면 됩니다.</p>
+      <div class="read-order">
+        <article><b>1 · Dockerfile</b><small>이미지 만들기</small></article>
+        <article><b>2 · Compose 2개</b><small>기본 설정 + 운영 설정</small></article>
+        <article><b>3 · ci.yml</b><small>검사 뒤 배포 호출</small></article>
+        <article><b>4 · deploy-development.yml</b><small>ECR에 올리고 개발 배포</small></article>
+        <article><b>5 · deploy-production.yml</b><small>같은 이미지를 운영에</small></article>
+        <article><b>6 · 배포 스크립트</b><small>EC2에 명령 보내기</small></article>
       </div>
-      <div class="notice"><strong>환경별 스크립트가 있는데 공통 실행기도 쓰는 이유는?</strong> <code>deploy-development.sh</code>와 <code>deploy-prod.sh</code>는 서로 다른 EC2 ID를 공통 입력으로 바꾸는 짧은 진입점입니다. 환경별 workflow가 GitHub Environment, IAM 역할과 이미지 선택 규칙을 고릅니다. 실제 ECR pull·migrate·Compose 실행은 <code>deploy-common.sh</code>가 함께 담당하므로 동일한 보안 수정이 dev와 prod에 적용됩니다. 배포 단계가 실제로 달라질 때만 환경별 동작을 분리합니다.</div>
+      <details class="more"><summary>파일마다 하는 일</summary><div>
+<dl class="plain">
+        <dt><code>Dockerfile</code></dt><dd>개발용과 운영용을 나눠 만듭니다. 운영용은 개발 도구를 빼고 제한된 사용자로 실행합니다.</dd>
+        <dt><code>docker-compose.yml</code></dt><dd>로컬 기본값. 코드 변경이 바로 반영되고 PostgreSQL을 함께 띄웁니다.</dd>
+        <dt><code>docker-compose_prod.yml</code></dt><dd>위 파일에 덧씌웁니다. DB 컨테이너와 소스 연결을 빼고 운영 이미지를 씁니다.</dd>
+        <dt><code>ci.yml</code></dt><dd>검사가 통과하면 push된 브랜치에 맞는 배포를 부릅니다. PR에서는 검사만 합니다.</dd>
+        <dt><code>deploy-development.yml</code></dt><dd>같은 커밋의 이미지가 있으면 재사용하고, 없으면 만들어 올립니다.</dd>
+        <dt><code>deploy-production.yml</code></dt><dd>개발 배포가 성공한 커밋인지 확인하고 그 이미지를 운영 EC2로 보냅니다.</dd>
+        <dt><code>deploy-common.sh</code></dt><dd>두 환경이 함께 쓰는 실제 배포 절차. 환경별 스크립트는 대상 EC2만 고릅니다.</dd>
+      </dl><p><a href="traceback-system-guide.html#code">워크플로 세 개의 줄별 해설</a></p>
+</div></details><details class="more"><summary>배포 스크립트 원문 · 8줄 + 8줄 + 72줄</summary><div>
 
-      <h3>GitHub Actions가 자동으로 ECR에 올리는 지점</h3>
-      <p>development push에서 <code>ci.yml</code>의 <code>Quality</code>와 <code>Test</code>가 먼저 성공해야 <code>deploy-development.yml</code>이 호출됩니다. 그 안의 <code>docker/build-push-action</code>이 <code>Dockerfile</code>의 <code>production</code> target을 빌드하고 <code>push: true</code>로 ECR에 업로드합니다. 이미지 tag는 커밋 SHA이며, 다음 단계는 tag가 아니라 ECR이 부여한 digest를 EC2에 전달합니다. EC2는 직접 Git pull이나 Docker build를 하지 않습니다.</p>
-
-      <h3>수동으로 ECR에 push하려면</h3>
-      <p>수동 배포는 <b>로컬 컴퓨터에서 Docker build → ECR push → digest 확인 → SSM 배포</b> 순서입니다. Docker Hub는 이 흐름에 필요 없습니다. 아래 예시는 현재 개발 리전/저장소를 사용합니다. 로컬 AWS Identity Center 프로필이 ECR push 권한을 가져야 합니다. GitHub OIDC용 deploy role은 GitHub token만 신뢰하므로, 로컬 프로필이 그 role을 자동으로 대신 쓰지는 않습니다.</p>
-      <div class="code-read-layout"><div class="code-read-note"><strong>명령을 읽는 순서</strong>1–3행에서 배포할 커밋을 확인하고, 5–13행에서 로컬 AWS 신원과 ECR 주소를 정합니다. 15–19행은 이미지 빌드·push, 21–26행은 digest 확인, 28–30행은 SSM 배포 호출입니다. 이 코드는 사람이 실행하는 예시이며 저장소 스크립트의 원본 행 번호가 아닙니다.</div><div class="code-frame"><div class="code-frame-head"><strong>실행 예시 · 로컬에서 ECR에 수동 배포</strong><span>예시 행 번호 · 저장소 원본 행과 다름</span></div><pre class="code-sample" aria-label="실행 예시 · 로컬에서 ECR에 수동 배포"><code><span class="code-row" data-line="1"># 반드시 빌드할 커밋의 저장소 상태가 깨끗한지 확인</span><span class="code-row" data-line="2">git status --short</span><span class="code-row" data-line="3">test -z &quot;$(git status --porcelain)&quot; || { echo &quot;Commit or discard local changes before publishing&quot; &gt;&amp;2; exit 1; }</span><span class="code-row" data-line="4"></span><span class="code-row" data-line="5"># 로컬 AWS SSO 프로필로 로그인한 다음 ECR 대상을 정함</span><span class="code-row" data-line="6">export AWS_PROFILE=traceback-dev</span><span class="code-row" data-line="7">export AWS_REGION=ap-northeast-2</span><span class="code-row" data-line="8">aws sso login --profile &quot;$AWS_PROFILE&quot;</span><span class="code-row" data-line="9">export AWS_ACCOUNT_ID=&quot;$(aws sts get-caller-identity --query Account --output text)&quot;</span><span class="code-row" data-line="10">export ECR_REPOSITORY=traceback</span><span class="code-row" data-line="11">export IMAGE_TAG=&quot;$(git rev-parse HEAD)&quot;</span><span class="code-row" data-line="12">export ECR_REGISTRY=&quot;${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com&quot;</span><span class="code-row" data-line="13">export IMAGE_URI=&quot;${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}&quot;</span><span class="code-row" data-line="14"></span><span class="code-row" data-line="15"># ECR 로그인, 운영 이미지 빌드, 업로드</span><span class="code-row" data-line="16">aws ecr get-login-password --region &quot;$AWS_REGION&quot; \</span><span class="code-row" data-line="17">  | docker login --username AWS --password-stdin &quot;$ECR_REGISTRY&quot;</span><span class="code-row" data-line="18">docker build --platform linux/amd64 --target production --tag &quot;$IMAGE_URI&quot; .</span><span class="code-row" data-line="19">docker push &quot;$IMAGE_URI&quot;</span><span class="code-row" data-line="20"></span><span class="code-row" data-line="21"># 배포에 쓸 불변 digest 조회</span><span class="code-row" data-line="22">export IMAGE_DIGEST=&quot;$(aws ecr describe-images \</span><span class="code-row" data-line="23">  --repository-name &quot;$ECR_REPOSITORY&quot; \</span><span class="code-row" data-line="24">  --image-ids &quot;imageTag=$IMAGE_TAG&quot; \</span><span class="code-row" data-line="25">  --query &#x27;imageDetails[0].imageDigest&#x27; --output text)&quot;</span><span class="code-row" data-line="26">export APP_IMAGE=&quot;${ECR_REGISTRY}/${ECR_REPOSITORY}@${IMAGE_DIGEST}&quot;</span><span class="code-row" data-line="27"></span><span class="code-row" data-line="28"># 준비가 끝난 development EC2에 SSM으로 배포</span><span class="code-row" data-line="29">export DEVELOPMENT_INSTANCE_ID=i-051f85a1ac4e64a2c</span><span class="code-row" data-line="30">bash .github/scripts/deploy-development.sh</span></code></pre></div></div>
-      <div class="notice warn"><strong>수동 실행 전 조건:</strong> Docker 플랫폼이 EC2 CPU와 맞아야 해서 현재 t3 계열용으로 <code>linux/amd64</code>를 명시합니다. ECR tag는 immutable이므로 같은 SHA tag를 다시 덮어쓸 수 없습니다. 로컬 IAM 자격에는 ECR push와 SSM 대상/명령 조회 권한이 필요하고, EC2 instance role에는 ECR pull 권한이 필요합니다. EC2의 pull 권한은 준비됐지만 서버 <code>.env</code>·RDS 앱 계정·TLS가 없어 지금 실행해도 실사용 배포가 완료되지는 않습니다.</div>
-
-      <h3>파일별 맡은 일</h3>
-      <div class="script-notes">
-        <article><h3><code>Dockerfile</code> · 실행 이미지</h3><p><code>base</code>에 Python과 고정 버전의 uv를 준비하고, 개발/운영 의존성을 다른 build stage에서 설치합니다. 운영 stage는 개발 도구를 빼고 앱 코드를 복사한 뒤 권한이 제한된 <code>app</code> 사용자로 Gunicorn/ASGI를 실행합니다.</p></article>
-        <article><h3><code>docker-compose.yml</code> · 로컬 개발 기본값</h3><p>Django 개발 서버와 PostgreSQL을 정의합니다. <code>.:/app</code>은 코드 변경을 컨테이너에서 바로 보는 bind mount입니다. <code>postgres_data</code>는 로컬 DB 데이터가 담기는 이름 있는 Docker volume입니다.</p></article>
-        <article><h3><code>docker-compose_prod.yml</code> · 운영 overlay</h3><p>기본 Compose 설정에 운영 이미지를 지정하고 개발 서버 명령·DB 의존성을 제거합니다. <code>db: !reset null</code>로 Postgres 컨테이너를 빼고, <code>volumes: !reset []</code>로 소스 bind mount를 제거합니다. 운영 DB는 RDS, 업로드 파일은 S3에 두므로 EC2의 Compose volume에 영구 업무 데이터를 보관하지 않습니다.</p></article>
-        <article><h3><code>.github/workflows/ci.yml</code> · 검사와 갈림길</h3><p>PR에서는 Quality/Test를 실행하고, main PR에서는 운영 이미지의 컨테이너 smoke test도 실행합니다. development push에서 검사 둘이 성공하면 development workflow를 호출하고, main push에서만 production workflow를 호출합니다.</p></article>
-        <article><h3><code>deploy-development.yml</code> · build/push/development 배포</h3><p>GitHub OIDC로 개발 deploy role을 맡습니다. ECR tag 규칙을 확인하고, 같은 SHA 이미지가 이미 있으면 재사용합니다. 없으면 운영 target 이미지를 build/push합니다. 이후 <code>deploy-development.sh</code>에 이미지와 개발 EC2 ID를 넘깁니다.</p></article>
-        <article><h3><code>deploy-production.yml</code> · digest 승격</h3><p>main의 merge commit에서 development 쪽 부모 SHA를 찾고 해당 커밋의 development 배포가 성공했는지 확인합니다. ECR에서 그 SHA의 digest를 읽고 <code>deploy-prod.sh</code>를 통해 production EC2로 전달합니다. production에서 이미지를 다시 빌드하거나 ECR push하지 않습니다.</p></article>
-      </div>
-      <div class="notice"><strong>CI/CD 전체 코드 읽기:</strong> 이 문서에는 실제 배포 스크립트 원문과 수동 ECR→SSM 절차를 담았습니다. 세 workflow 파일의 전체 YAML을 줄별 설명과 함께 읽으려면 <a href="traceback-system-guide.html">TRACEBACK System Guide의 CI/CD 코드 해설</a>을 이어서 보세요. 이 보충 문서에도 원문 전체가 들어 있어 저장소 코드를 열지 않고 흐름을 따라갈 수 있습니다.</div>
-      <div class="notice"><strong>파일 이름 컨벤션:</strong> <code>docker-compose.yml</code>은 지금도 사용할 수 있고 이전 Compose 이름과 호환됩니다. Docker 문서에서 기본·권장 이름은 <code>compose.yaml</code>이며, 일반적으로 기본 파일과 환경 overlay를 <code>-f</code> 순서로 합칩니다. 우리 파일명은 기능을 알아보기 쉽고 모든 workflow/EC2 배포 코드에서 일관되게 사용 중입니다. 이름만 바꾸면 배포 스크립트가 이미지에서 꺼내는 경로와 CI·문서 참조도 함께 바꿔야 하므로 지금은 유지합니다. 새 프로젝트를 시작하거나 별도 정리할 때 <code>compose.yaml</code> + <code>compose.production.yaml</code>로 한 번에 바꾸면 됩니다. <a href="https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/">Docker Compose 파일 병합 공식 안내</a></div>
-
-      <h3><code>deploy-development.sh</code>, <code>deploy-prod.sh</code>와 공통 배포 로직</h3>
-      <p>환경별 진입점은 각자의 인스턴스 ID 변수만 확인해 공통 실행기에 넘깁니다. 두 환경이 같은 순서로 배포되므로 SSM 명령 구현은 <code>deploy-common.sh</code> 한 곳에서 관리합니다. 개발·운영 스크립트를 완전히 복제하면 보안 수정이나 배포 순서 변경을 두 파일에 반복 적용해야 하므로, 일반적인 저장소의 재사용 방식에 맞춰 <b>환경별 이름은 분리하고 중복 로직은 공유</b>합니다.</p>
-      <details class="script-source">
-        <summary>환경별 스크립트와 공통 스크립트 원문 보기 (공통 72줄)</summary>
+        
         <h4><code>deploy-development.sh</code> · 8줄</h4>
         <div class="code-read-layout"><div class="code-read-note"><strong>원본 · 개발 배포 진입점</strong>GitHub development workflow가 DEVELOPMENT_INSTANCE_ID를 넘깁니다. 4–5행이 대상 ID를 공통 이름으로 바꾸고, 8행이 공통 배포 실행기로 이어집니다.</div><div class="code-frame"><div class="code-frame-head"><strong>원본 · 개발 배포 진입점</strong><span>1–8행 · 저장소 원본과 일치 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/.github/scripts/deploy-development.sh">원본 파일 열기</a> · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/.github/scripts/deploy-development.sh#L1-L8">GitHub 해당 행</a></span></div><pre class="code-sample" aria-label="원본 · 개발 배포 진입점"><code><span class="code-row" data-line="1">#!/usr/bin/env bash</span><span class="code-row" data-line="2">set -euo pipefail</span><span class="code-row" data-line="3"></span><span class="code-row" data-line="4">: &quot;${DEVELOPMENT_INSTANCE_ID:?DEVELOPMENT_INSTANCE_ID is required}&quot;</span><span class="code-row" data-line="5">export DEPLOY_INSTANCE_ID=&quot;$DEVELOPMENT_INSTANCE_ID&quot;</span><span class="code-row" data-line="6"></span><span class="code-row" data-line="7">script_dir=&quot;$(cd -- &quot;$(dirname -- &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)&quot;</span><span class="code-row" data-line="8">exec bash &quot;$script_dir/deploy-common.sh&quot;</span></code></pre></div></div>
         <h4><code>deploy-prod.sh</code> · 8줄</h4>
         <div class="code-read-layout"><div class="code-read-note"><strong>원본 · 운영 배포 진입점</strong>운영 workflow가 PRODUCTION_INSTANCE_ID를 넘깁니다. 개발 진입점과 같은 8행 구조지만 대상 변수만 다릅니다. 두 환경의 실제 명령은 아래 공통 스크립트에서 처리합니다.</div><div class="code-frame"><div class="code-frame-head"><strong>원본 · 운영 배포 진입점</strong><span>1–8행 · 저장소 원본과 일치 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/.github/scripts/deploy-prod.sh">원본 파일 열기</a> · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/.github/scripts/deploy-prod.sh#L1-L8">GitHub 해당 행</a></span></div><pre class="code-sample" aria-label="원본 · 운영 배포 진입점"><code><span class="code-row" data-line="1">#!/usr/bin/env bash</span><span class="code-row" data-line="2">set -euo pipefail</span><span class="code-row" data-line="3"></span><span class="code-row" data-line="4">: &quot;${PRODUCTION_INSTANCE_ID:?PRODUCTION_INSTANCE_ID is required}&quot;</span><span class="code-row" data-line="5">export DEPLOY_INSTANCE_ID=&quot;$PRODUCTION_INSTANCE_ID&quot;</span><span class="code-row" data-line="6"></span><span class="code-row" data-line="7">script_dir=&quot;$(cd -- &quot;$(dirname -- &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)&quot;</span><span class="code-row" data-line="8">exec bash &quot;$script_dir/deploy-common.sh&quot;</span></code></pre></div></div>
         <h4><code>deploy-common.sh</code> · 72줄</h4>
         <div class="code-read-layout"><div class="code-read-note"><strong>원본 · 공통 SSM 배포 스크립트</strong>1–21행은 입력을 검증하고, 23–38행은 EC2에서 실행할 ECR·Compose·migration·healthcheck 명령을 준비합니다. 40–45행은 SSM에 전송하고, 47–72행은 결과를 기다립니다. 다른 조회 오류를 조용히 넘기지 않습니다.</div><div class="code-frame"><div class="code-frame-head"><strong>원본 · 공통 SSM 배포 스크립트</strong><span>1–72행 · 저장소 원본과 일치 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/.github/scripts/deploy-common.sh">원본 파일 열기</a> · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/.github/scripts/deploy-common.sh#L1-L72">GitHub 해당 행</a></span></div><pre class="code-sample" aria-label="원본 · 공통 SSM 배포 스크립트"><code><span class="code-row" data-line="1">#!/usr/bin/env bash</span><span class="code-row" data-line="2">set -euo pipefail</span><span class="code-row" data-line="3"></span><span class="code-row" data-line="4">: &quot;${APP_IMAGE:?APP_IMAGE is required}&quot;</span><span class="code-row" data-line="5">: &quot;${DEPLOY_INSTANCE_ID:?DEPLOY_INSTANCE_ID is required}&quot;</span><span class="code-row" data-line="6">: &quot;${AWS_REGION:?AWS_REGION is required}&quot;</span><span class="code-row" data-line="7"></span><span class="code-row" data-line="8">if [[ ! &quot;$DEPLOY_INSTANCE_ID&quot; =~ ^i-[0-9a-f]+$ ]]; then</span><span class="code-row" data-line="9">  echo &quot;DEPLOY_INSTANCE_ID must be an EC2 instance ID&quot; &gt;&amp;2</span><span class="code-row" data-line="10">  exit 1</span><span class="code-row" data-line="11">fi</span><span class="code-row" data-line="12"></span><span class="code-row" data-line="13">if [[ ! &quot;$AWS_REGION&quot; =~ ^[a-z0-9-]+$ ]]; then</span><span class="code-row" data-line="14">  echo &quot;AWS_REGION contains unsupported characters&quot; &gt;&amp;2</span><span class="code-row" data-line="15">  exit 1</span><span class="code-row" data-line="16">fi</span><span class="code-row" data-line="17"></span><span class="code-row" data-line="18">if [[ ! &quot;$APP_IMAGE&quot; =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[A-Za-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; then</span><span class="code-row" data-line="19">  echo &quot;APP_IMAGE must be an ECR image digest&quot; &gt;&amp;2</span><span class="code-row" data-line="20">  exit 1</span><span class="code-row" data-line="21">fi</span><span class="code-row" data-line="22"></span><span class="code-row" data-line="23">registry=&quot;${APP_IMAGE%%/*}&quot;</span><span class="code-row" data-line="24">commands=(</span><span class="code-row" data-line="25">  &quot;set -eu&quot;</span><span class="code-row" data-line="26">  &quot;cd /opt/traceback&quot;</span><span class="code-row" data-line="27">  &quot;docker compose version --short&quot;</span><span class="code-row" data-line="28">  &quot;aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $registry&quot;</span><span class="code-row" data-line="29">  &quot;docker pull $APP_IMAGE&quot;</span><span class="code-row" data-line="30">  &quot;docker run --rm --entrypoint cat $APP_IMAGE /app/docker-compose.yml &gt; docker-compose.yml.next&quot;</span><span class="code-row" data-line="31">  &quot;docker run --rm --entrypoint cat $APP_IMAGE /app/docker-compose_prod.yml &gt; docker-compose_prod.yml.next&quot;</span><span class="code-row" data-line="32">  &quot;mv docker-compose.yml.next docker-compose.yml&quot;</span><span class="code-row" data-line="33">  &quot;mv docker-compose_prod.yml.next docker-compose_prod.yml&quot;</span><span class="code-row" data-line="34">  &quot;APP_IMAGE=$APP_IMAGE docker compose --env-file .env -f docker-compose.yml -f docker-compose_prod.yml config --quiet&quot;</span><span class="code-row" data-line="35">  &quot;APP_IMAGE=$APP_IMAGE docker compose --env-file .env -f docker-compose.yml -f docker-compose_prod.yml run --rm app python manage.py migrate --noinput&quot;</span><span class="code-row" data-line="36">  &quot;APP_IMAGE=$APP_IMAGE docker compose --env-file .env -f docker-compose.yml -f docker-compose_prod.yml up -d --no-build --wait app&quot;</span><span class="code-row" data-line="37">)</span><span class="code-row" data-line="38">commands_json=&quot;$(jq -nc --args &#x27;$ARGS.positional | {commands: .}&#x27; -- &quot;${commands[@]}&quot;)&quot;</span><span class="code-row" data-line="39"></span><span class="code-row" data-line="40">command_id=&quot;$(aws ssm send-command \</span><span class="code-row" data-line="41">  --instance-ids &quot;$DEPLOY_INSTANCE_ID&quot; \</span><span class="code-row" data-line="42">  --document-name AWS-RunShellScript \</span><span class="code-row" data-line="43">  --parameters &quot;$commands_json&quot; \</span><span class="code-row" data-line="44">  --query &#x27;Command.CommandId&#x27; \</span><span class="code-row" data-line="45">  --output text)&quot;</span><span class="code-row" data-line="46"></span><span class="code-row" data-line="47"># The default AWS CLI waiter can stop before a small instance finishes pulling</span><span class="code-row" data-line="48"># the image and applying migrations. Poll for up to ten minutes instead.</span><span class="code-row" data-line="49">status=Pending</span><span class="code-row" data-line="50">for ((attempt = 0; attempt &lt; 120; attempt++)); do</span><span class="code-row" data-line="51">  if invocation=&quot;$(aws ssm get-command-invocation \</span><span class="code-row" data-line="52">    --command-id &quot;$command_id&quot; \</span><span class="code-row" data-line="53">    --instance-id &quot;$DEPLOY_INSTANCE_ID&quot; \</span><span class="code-row" data-line="54">    --query Status --output text 2&gt;&amp;1)&quot;; then</span><span class="code-row" data-line="55">    status=&quot;$invocation&quot;</span><span class="code-row" data-line="56">  elif [[ &quot;$invocation&quot; == *InvocationDoesNotExist* ]]; then</span><span class="code-row" data-line="57">    # SendCommand can become visible shortly after it returns its command ID.</span><span class="code-row" data-line="58">    status=Pending</span><span class="code-row" data-line="59">  else</span><span class="code-row" data-line="60">    printf &#x27;%s\n&#x27; &quot;$invocation&quot; &gt;&amp;2</span><span class="code-row" data-line="61">    exit 1</span><span class="code-row" data-line="62">  fi</span><span class="code-row" data-line="63">  case &quot;$status&quot; in</span><span class="code-row" data-line="64">    Success|Failed|Cancelled|TimedOut) break ;;</span><span class="code-row" data-line="65">  esac</span><span class="code-row" data-line="66">  sleep 5</span><span class="code-row" data-line="67">done</span><span class="code-row" data-line="68"></span><span class="code-row" data-line="69">aws ssm get-command-invocation \</span><span class="code-row" data-line="70">  --command-id &quot;$command_id&quot; \</span><span class="code-row" data-line="71">  --instance-id &quot;$DEPLOY_INSTANCE_ID&quot;</span><span class="code-row" data-line="72">test &quot;$status&quot; = Success</span></code></pre></div></div>
-      </details>
-      <div class="script-notes">
-        <article><h3>1 · 환경별 진입점 (각 8행)</h3><p><code>deploy-development.sh</code>는 <code>DEVELOPMENT_INSTANCE_ID</code>, <code>deploy-prod.sh</code>는 <code>PRODUCTION_INSTANCE_ID</code>만 받습니다. 공통 변수 이름으로 바꿔 <code>deploy-common.sh</code>를 호출하므로 workflow의 변수 이름과 어느 서버에 배포할지가 파일 이름만 봐도 드러납니다.</p></article>
-        <article><h3>2 · 공통 입력 검증과 원격 명령 생성 (1–38행)</h3><p>공통 스크립트는 이미지, 인스턴스 ID, 리전을 검증합니다. Bash 배열의 각 항목을 <code>jq --args</code>로 SSM 명령 JSON에 안전하게 넣습니다. EC2에서 ECR login과 정확한 digest pull, 이미지에 담긴 Compose 파일 설치, 설정 검증, migration, 앱 healthcheck까지 수행합니다.</p></article>
-        <article><h3>3 · SSM 전송과 완료 대기 (40–72행)</h3><p><code>aws ssm send-command</code>로 원격 Run Command를 보내고 Command ID를 받습니다. 5초 간격으로 최대 120회(10분) 상태를 확인합니다. 아직 명령이 조회되지 않는 <code>InvocationDoesNotExist</code>만 재시도하고, 다른 조회 오류는 즉시 실패합니다. 마지막에 결과를 표시하고 <code>Success</code>인지 검사합니다.</p></article>
-        <article><h3>볼륨은 환경마다 다르게 다룹니다</h3><p>로컬에서 <code>docker compose down</code>을 하면 컨테이너는 내려가지만 <code>postgres_data</code>는 남아 다음 실행에도 DB 데이터가 유지됩니다. <code>docker compose down -v</code>는 이 로컬 DB 볼륨까지 삭제하므로 초기화할 때만 사용합니다. 운영 overlay는 소스 bind mount와 Postgres 서비스를 제거하고 명시적 Docker volume도 비웁니다. 운영 데이터는 RDS/S3에 남고 EC2에는 실행 중인 컨테이너와 내려받은 이미지 layer가 저장됩니다. EC2 디스크 정리는 DB 볼륨 삭제와 별개이며, 과거 이미지가 rollback에 필요한지 확인한 뒤 보관/정리 정책을 둡니다. <code>docker system prune --volumes</code>처럼 volume까지 한꺼번에 지우는 명령은 운영 서버에서 피합니다.</p></article>
-        <article><h3>현재 코드에서 남은 운영상 한계</h3><p>이 스크립트는 배포 실패 시 이전 버전으로 자동 rollback하지 않습니다. Compose 파일을 새 버전으로 바꾼 뒤 config, migration 또는 healthcheck에서 실패할 수 있으므로 실제 첫 배포 후에는 이전 digest 재배포 절차와 migration 복구 기준을 별도로 연습해야 합니다. 우리 구조는 dev/prod workflow와 스크립트 진입점을 분리하고, 실제 배포 절차는 공통 코드로 관리합니다.</p></article>
-      </div>
+      
+      <ul><li><b>1–38행:</b> 입력을 검사하고 EC2에서 실행할 명령을 만듭니다.</li><li><b>40–72행:</b> SSM으로 보내고 5초마다, 최대 10분 결과를 기다립니다.</li></ul>
+</div></details><details class="more"><summary>손으로 배포하려면?</summary><div>
+<p><b>로컬에서 빌드 → ECR에 올리기 → digest 확인 → SSM 배포</b> 순서입니다. 로컬 AWS 프로필에 ECR·SSM 권한이 있어야 합니다. 같은 커밋 태그는 덮어쓸 수 없습니다.</p>
+      <div class="code-read-layout"><div class="code-read-note"><strong>명령을 읽는 순서</strong>1–3행에서 배포할 커밋을 확인하고, 5–13행에서 로컬 AWS 신원과 ECR 주소를 정합니다. 15–19행은 이미지 빌드·push, 21–26행은 digest 확인, 28–30행은 SSM 배포 호출입니다. 이 코드는 사람이 실행하는 예시이며 저장소 스크립트의 원본 행 번호가 아닙니다.</div><div class="code-frame"><div class="code-frame-head"><strong>실행 예시 · 로컬에서 ECR에 수동 배포</strong><span>예시 행 번호 · 저장소 원본 행과 다름</span></div><pre class="code-sample" aria-label="실행 예시 · 로컬에서 ECR에 수동 배포"><code><span class="code-row" data-line="1"># 반드시 빌드할 커밋의 저장소 상태가 깨끗한지 확인</span><span class="code-row" data-line="2">git status --short</span><span class="code-row" data-line="3">test -z &quot;$(git status --porcelain)&quot; || { echo &quot;Commit or discard local changes before publishing&quot; &gt;&amp;2; exit 1; }</span><span class="code-row" data-line="4"></span><span class="code-row" data-line="5"># 로컬 AWS SSO 프로필로 로그인한 다음 ECR 대상을 정함</span><span class="code-row" data-line="6">export AWS_PROFILE=traceback-dev</span><span class="code-row" data-line="7">export AWS_REGION=ap-northeast-2</span><span class="code-row" data-line="8">aws sso login --profile &quot;$AWS_PROFILE&quot;</span><span class="code-row" data-line="9">export AWS_ACCOUNT_ID=&quot;$(aws sts get-caller-identity --query Account --output text)&quot;</span><span class="code-row" data-line="10">export ECR_REPOSITORY=traceback</span><span class="code-row" data-line="11">export IMAGE_TAG=&quot;$(git rev-parse HEAD)&quot;</span><span class="code-row" data-line="12">export ECR_REGISTRY=&quot;${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com&quot;</span><span class="code-row" data-line="13">export IMAGE_URI=&quot;${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}&quot;</span><span class="code-row" data-line="14"></span><span class="code-row" data-line="15"># ECR 로그인, 운영 이미지 빌드, 업로드</span><span class="code-row" data-line="16">aws ecr get-login-password --region &quot;$AWS_REGION&quot; \</span><span class="code-row" data-line="17">  | docker login --username AWS --password-stdin &quot;$ECR_REGISTRY&quot;</span><span class="code-row" data-line="18">docker build --platform linux/amd64 --target production --tag &quot;$IMAGE_URI&quot; .</span><span class="code-row" data-line="19">docker push &quot;$IMAGE_URI&quot;</span><span class="code-row" data-line="20"></span><span class="code-row" data-line="21"># 배포에 쓸 불변 digest 조회</span><span class="code-row" data-line="22">export IMAGE_DIGEST=&quot;$(aws ecr describe-images \</span><span class="code-row" data-line="23">  --repository-name &quot;$ECR_REPOSITORY&quot; \</span><span class="code-row" data-line="24">  --image-ids &quot;imageTag=$IMAGE_TAG&quot; \</span><span class="code-row" data-line="25">  --query &#x27;imageDetails[0].imageDigest&#x27; --output text)&quot;</span><span class="code-row" data-line="26">export APP_IMAGE=&quot;${ECR_REGISTRY}/${ECR_REPOSITORY}@${IMAGE_DIGEST}&quot;</span><span class="code-row" data-line="27"></span><span class="code-row" data-line="28"># 준비가 끝난 development EC2에 SSM으로 배포</span><span class="code-row" data-line="29">export DEVELOPMENT_INSTANCE_ID=i-051f85a1ac4e64a2c</span><span class="code-row" data-line="30">bash .github/scripts/deploy-development.sh</span></code></pre></div></div>
+</div></details><details class="more"><summary>배포가 실패하면 자동으로 되돌아가나요?</summary><div>
+<p><b>아니요.</b> 이전 이미지로 다시 배포해야 합니다. DB 변경(migration)은 따로 복구해야 하므로 첫 배포 뒤 연습이 필요합니다.</p>
+      <p>서버에서 <code>docker system prune --volumes</code>는 피합니다. 로컬에서도 <code>docker compose down -v</code>는 DB 데이터를 지웁니다.</p>
+</div></details>
     </section>
 
     <section class="section" id="network-audit">
-      <p class="handoff">이미지가 서버에 도착해도 고객 요청이 들어오는 네트워크 경로가 열려야 합니다. 앞의 요청 경로로 돌아가 VPC·보안 그룹·라우팅을 점검합니다.</p>
-      <h2>AWS 네트워크와 보안 그룹 실제 점검</h2>
-      <p class="lead"><b>일반 구조부터:</b> AWS 계정 안에 VPC가 있고, VPC 안의 서브넷에 EC2의 네트워크 인터페이스를 놓습니다. 그 <b>서브넷의 라우팅 테이블</b>은 목적지로 가는 길을 고르고, <b>EC2에 연결된 보안 그룹</b>은 그 연결을 허용할지 결정합니다. RDS도 서브넷과 보안 그룹을 사용합니다. 라우팅 테이블과 보안 그룹은 포함 관계가 아니며, 어느 하나만 맞아도 통신이 끝나는 것은 아닙니다. <a href="1-aws-ssm-ssh-learning-guide.html#aws-terms">포함 관계와 권한을 그림으로 보기</a></p>
-      <p>아래는 이 일반 구조에 TRACEBACK 값을 대입한 결과입니다. 2026-10-03에 AWS 콘솔에서 읽기 전용으로 확인한 개발 환경이며, 실제 앱 통신 성공까지 검증했다는 뜻은 아닙니다.</p>
-      <div class="architecture">
-        <article class="selected">
-          <span class="pattern">현재 개발 경로</span><h3>공개 EC2 · 비공개 RDS</h3>
-          <div class="route-diagram" aria-label="Vercel internet traffic passes through EC2 security group and host Nginx to Django; EC2 reaches private RDS on PostgreSQL port 5432"><span>Vercel / 인터넷</span><b>→ 80·443</b><span>EC2 공개 기본 서브넷<br><code>traceback-development-app</code></span><b>→ 5432<br>EC2 SG만 허용</b><span>RDS<br>인터넷 경로 비활성</span></div>
-          <p><b>VPC:</b> <code>vpc-052ff4cb02c74522e</code>, AWS 기본 VPC. 기본 VPC를 쓴다고 곧바로 취약한 것은 아니지만, 여러 서비스와 계정 사용자가 함께 쓰는 기본 네트워크이므로 나중에 운영 규모가 커지면 전용 VPC 설계를 검토합니다.</p>
-          <p><b>EC2 서브넷:</b> <code>subnet-0ddcdfb74ab0d7121</code>, <code>172.31.32.0/20</code>, 서울 <code>ap-northeast-2c</code>의 기본 서브넷입니다. 퍼블릭 IPv4 자동 할당이 켜져 있고 인스턴스에는 EIP <code>3.34.78.140</code>가 연결되어 있습니다. 이 서브넷은 별도 서브넷 연결 규칙이 없어 VPC의 main 라우팅 테이블을 상속합니다.</p>
-          <h3>실제 라우팅 테이블: EC2가 인터넷으로 나가는 길</h3>
-          <div class="route-diagram" aria-label="EC2 기본 서브넷이 main 라우팅 테이블을 통해 인터넷 게이트웨이로 나가는 구조"><span>EC2<br><code>172.31.35.121</code></span><b>main 연결</b><span>서브넷<br><code>172.31.32.0/20</code></span><b>0.0.0.0/0</b><span>라우팅 테이블<br><code>rtb-04258608476a79e32</code></span><b>→</b><span>Internet Gateway<br><code>igw-0fca5801c9bc64997</code></span><b>→</b><span>Internet</span></div>
-          <ul><li><code>172.31.0.0/16 → local</code> — 같은 VPC 안의 서브넷끼리 이동하는 경로.</li><li><code>0.0.0.0/0 → igw-0fca5801c9bc64997</code> — 다른 목적지의 IPv4 트래픽을 인터넷 게이트웨이로 보냅니다. 콘솔 상태는 <b>활성</b>.</li><li>라우팅 테이블은 main이며, 명시적 subnet association은 0개입니다. EC2 서브넷을 포함한 기본 VPC의 4개 서브넷이 main 테이블을 사용합니다.</li></ul>
-          <p><b>왜 이게 필요한가:</b> ECR 이미지 다운로드와 AWS public endpoint 연결은 EC2에서 밖으로 나갑니다. 실제 통신에는 라우트 외에도 보안 그룹의 outbound, subnet NACL, 인스턴스의 public IPv4/EIP가 함께 맞아야 합니다. EIP는 인터넷 게이트웨이에서 공인·사설 주소 매핑에 사용됩니다.</p>
-        </article>
-        <article>
-          <span class="pattern">인바운드 · 외부에서 EC2로 들어오는 연결</span><h3>80/443 공개, SSH는 닫힘</h3>
-          <ul><li><b>TCP 443 HTTPS → <code>0.0.0.0/0</code></b>: 인터넷 전체에서 HTTPS 접근 허용. 공개 웹 API를 제공할 때 일반적인 규칙입니다.</li><li><b>TCP 80 HTTP → <code>0.0.0.0/0</code></b>: HTTP→HTTPS 이동 또는 HTTP-01 인증서 발급에 사용합니다. DNS-01 인증만 쓴다면 열지 않아도 됩니다.</li><li><b>TCP 22 SSH 규칙 없음</b>: 관리 접속은 SSM 경로를 사용합니다. SSH 접속을 위해 22번을 열 필요가 없습니다.</li><li><b>주의:</b> 보안 그룹이 443을 허용해도 인증서와 수신 설정이 없으면 HTTPS는 열리지 않습니다. Nginx HTTP 80은 이미 외부에서 응답하며, 앱 배포 뒤 OS 방화벽과 Nginx 응답을 다시 확인합니다.</li></ul>
-        </article>
-        <article>
-          <span class="pattern">아웃바운드 · EC2에서 밖으로 나가는 연결</span><h3>전체 IPv4 트래픽 허용</h3>
-          <p>현재 EC2 보안 그룹에는 모든 프로토콜·포트에서 <code>0.0.0.0/0</code>으로 나가는 규칙 한 개가 있습니다. ECR 이미지 다운로드, SSM, 패키지 업데이트, HTTPS 외부 호출 등은 가능하지만 목적지와 포트를 제한하지 않은 넓은 규칙입니다. 보안 그룹은 상태 저장 방식이라 허용된 요청에 대한 응답 트래픽은 별도 인바운드 규칙이 필요하지 않습니다.</p>
-          <p><b>첫 개발 배포:</b> 이 설정은 AWS 생성 시 자주 보이는 기본 outbound 정책입니다. 기능상 바로 막히는 항목은 아니지만 최소 권한 정책은 아닙니다. egress를 제한하려면 SSM, ECR API/registry, ECR layer용 S3, 운영체제 업데이트, SES SMTP(사용 시) 목적지를 고려해 테스트하며 좁혀야 합니다. 아직 VPC endpoint/NAT 구성을 추가할 필요는 확인되지 않았습니다.</p>
-        </article>
-        <article class="selected">
-          <span class="pattern">RDS 보안 그룹</span><h3>5432는 개발 EC2 보안 그룹만 허용</h3>
-          <p>RDS의 <code>rds-ec2-1</code> 인바운드 규칙은 PostgreSQL TCP 5432이고, source는 CIDR 전체가 아니라 EC2용 <code>ec2-rds-1</code> 보안 그룹 ID입니다. RDS 콘솔에서 인터넷 액세스 게이트웨이가 비활성이라고 확인했습니다. RDS 자체 아웃바운드 규칙은 없습니다. 이 구조는 개발 DB에 인터넷에서 직접 연결하지 않도록 하는 좋은 경계입니다.</p>
-          <p>EC2→RDS 연결을 실제 확인하려면 Compose `.env`에 RDS endpoint와 앱 전용 DB 계정을 지정한 뒤 Django migration/health check까지 통과해야 합니다. 현재 앱 DB 계정과 EC2 `.env`는 아직 미설정입니다.</p>
-        </article>
-      </div>
-      <div class="grid two extracted-inline-8">
-        <article class="panel"><h3>배포 전에 확인할 네트워크 항목</h3><ul><li>라우트 테이블: EC2가 쓰는 main 테이블의 <code>0.0.0.0/0 → Internet Gateway</code> 경로와 상태를 확인 — 2026-10-03 콘솔에서 활성 확인.</li><li>서브넷 연결: EC2 서브넷은 명시적 연결이 없고 main 테이블을 사용 — 콘솔에서 확인.</li><li>서브넷 연결 네트워크 ACL의 인바운드·아웃바운드 규칙과 응답용 임시 포트는 아직 별도 확인 필요.</li><li>RDS의 Publicly accessible이 꺼져 있고, DB subnet group의 서브넷이 모두 같은 VPC인지 확인.</li><li>RDS inbound 5432가 EC2 전용 SG만 source로 쓰는지 유지. 현재 콘솔에서 확인됨.</li><li>첫 배포 후 외부에서 80/443만 접근되고 앱 8000은 공개되지 않는지 확인. SSH 22는 열지 않음.</li></ul></article>
-        <article class="panel"><h3>일반적인 1대 개발 서버와 현재 설정 비교</h3><ul><li><b>단순하고 저렴한 시작:</b> 공개 서브넷에 EC2+Nginx, 보안 그룹 80/443, SSM 관리, 같은 VPC의 private RDS. 현재 TRACEBACK의 의도입니다.</li><li><b>현재 콘솔:</b> 기본 VPC·기본 public subnet을 사용하고, DB는 인터넷 경로를 비활성화했으며 EC2 SG source만 허용합니다.</li><li><b>추가로 필요한 앱 구성:</b> Nginx HTTP·Docker/Compose/AWS CLI·EC2 ECR pull IAM은 준비됐습니다. TLS 인증서·Nginx 443 프록시, <code>/opt/traceback/.env</code>, Django 앱 DB 계정과 이미지 배포가 남았습니다.</li><li><b>향후 강화:</b> dedicated VPC에서 public proxy/app과 private DB subnet 분리, 목적지별 egress, VPC flow logs/CloudTrail 비용 검토. 초기 실사용 검증에 필수인 별도 VPC endpoint/ALB는 아닙니다.</li></ul></article>
-      </div>
-      <details class="script-source" id="network-setup">
-        <summary>처음 만드는 사람용: 라우팅 테이블·보안 그룹 설정 순서</summary>
-        <p>라우팅 테이블은 서브넷 단위 경로표이고, 보안 그룹은 인스턴스/네트워크 인터페이스의 상태 저장 방화벽입니다. 둘은 서로 대체하지 않습니다.</p>
-        <ol>
-          <li><b>EC2 서브넷의 route table 찾기:</b> VPC Console → Subnets → EC2 서브넷 → Route table 탭에서 연결된 테이블을 엽니다. 명시적 연결이 없다면 VPC의 main route table을 씁니다. 현재 TRACEBACK은 <code>rtb-04258608476a79e32</code>입니다.</li>
-          <li><b>공개 서브넷 경로 확인:</b> Routes에 VPC CIDR의 <code>local</code> 경로와 <code>0.0.0.0/0 → igw-…</code> 경로가 있고 상태가 active인지 확인합니다. 경로만 있어도 EC2에 public IPv4/EIP가 없으면 일반 인터넷 응답이 되지 않습니다. 현재 기본 경로는 인터넷 게이트웨이로 활성 상태입니다.</li>
-          <li><b>EC2 보안 그룹 inbound:</b> EC2 → Security Groups → Inbound rules. 공개 HTTPS 서비스면 TCP 443, source <code>0.0.0.0/0</code>; HTTP→HTTPS redirect/HTTP-01 인증서 발급이 필요하면 TCP 80도 같은 source로 추가합니다. SSM을 쓸 때 SSH TCP 22는 열지 않습니다. 앱 포트 8000은 공개하지 않습니다.</li>
-          <li><b>EC2 보안 그룹 outbound:</b> 현재는 모든 프로토콜·포트, destination <code>0.0.0.0/0</code> 한 규칙입니다. 첫 개발 배포에는 이 기본값으로 동작 여부를 확인하되, 제한할 때는 SSM HTTPS, ECR API/registry HTTPS, ECR layer용 S3, OS 패키지 저장소, 필요한 외부 API/SMTP를 목록화하고 시험합니다. 공용 패키지 저장소는 목적지 주소가 바뀔 수 있어 CIDR만으로 좁히기 어려울 수 있습니다.</li>
-          <li><b>RDS 보안 그룹:</b> inbound PostgreSQL TCP 5432의 source에 CIDR이나 EC2 public IP 대신 EC2 보안 그룹을 지정합니다. RDS public accessibility는 끄고 앱 전용 DB 계정을 씁니다. 현재 source 그룹 방식은 설정됨. 실제 연결은 앱 환경변수 설정 후 검증해야 합니다.</li>
-          <li><b>Network ACL 확인:</b> VPC → Network ACLs에서 해당 서브넷의 inbound/outbound rule, 포트, ephemeral response ports를 확인합니다. NACL은 stateless이므로 양방향 규칙이 필요합니다. TRACEBACK의 현재 NACL 세부 규칙은 아직 확인하지 않았습니다.</li>
-        </ol>
-        <div class="notice"><strong>현재 상태 요약:</strong> route table의 IGW 기본 경로와 main 연결, EC2 inbound 80/443 및 outbound 전체 허용, RDS inbound 5432의 EC2 SG source는 콘솔에서 확인했습니다. NACL 세부 규칙과 좁힌 egress는 미완료 확인 항목입니다. 실제 첫 외부 HTTPS 요청과 EC2→RDS 연결은 배포 후 시험해야 합니다.</div>
-      </details>
+      <h2>밖에서는 80·443만, DB에는 EC2만 들어갑니다</h2>
+      <div class="route-diagram"><span>인터넷·Vercel</span><b>→ 80·443</b><span>EC2</span><b>→ 5432</b><span>RDS · 인터넷 차단</span></div>
+      <ul class="plain-list">
+        <li><b>SSH 22는 닫혀 있습니다.</b> 관리 접속은 SSM으로 합니다.</li>
+        <li><b>나가는 연결은 모두 허용입니다.</b> 동작에는 문제없지만 나중에 좁힐 대상입니다.</li>
+        <li><b>아직 확인하지 않은 것:</b> 네트워크 ACL 규칙, 실제 EC2 → RDS 접속.</li>
+      </ul>
+      <details class="more"><summary>실제 설정값 · 2026-10-03 콘솔</summary><div>
+<dl class="plain">
+        <dt>VPC</dt><dd><code>vpc-052ff4cb02c74522e</code> · AWS 기본 VPC</dd>
+        <dt>EC2 서브넷</dt><dd><code>subnet-0ddcdfb74ab0d7121</code> · <code>172.31.32.0/20</code> · <code>ap-northeast-2c</code></dd>
+        <dt>EC2 주소</dt><dd>고정 공인 IP <code>3.34.78.140</code> · 사설 <code>172.31.35.121</code></dd>
+        <dt>라우팅 테이블</dt><dd><code>rtb-04258608476a79e32</code> · VPC 기본 테이블을 서브넷 4개가 함께 사용</dd>
+        <dt>인터넷 경로</dt><dd><code>0.0.0.0/0 → igw-0fca5801c9bc64997</code> · 활성</dd>
+        <dt>EC2로 들어옴</dt><dd>TCP 80, 443 · 전체 허용</dd>
+        <dt>EC2에서 나감</dt><dd>모든 포트 · 전체 허용</dd>
+        <dt>RDS로 들어옴</dt><dd><code>rds-ec2-1</code>: TCP 5432 · <code>ec2-rds-1</code> 보안 그룹만</dd>
+      </dl>
+</div></details><details class="more"><summary>라우팅 테이블과 보안 그룹은 어떻게 다른가요?</summary><div>
+<p>라우팅 테이블은 <b>어디로 갈지</b>, 보안 그룹은 <b>통과시킬지</b> 정합니다. 둘 다 맞아야 통신됩니다. <a href="1-aws-ssm-ssh-learning-guide.html#aws-terms">그림으로 보기</a></p>
+</div></details><details class="more" id="network-setup"><summary>처음 만든다면 · 설정 순서 6단계</summary><div>
+<ol>
+        <li><b>라우팅 테이블 찾기:</b> VPC → Subnets → EC2 서브넷 → Route table. 따로 연결된 것이 없으면 기본 테이블을 씁니다.</li>
+        <li><b>인터넷 경로 확인:</b> <code>0.0.0.0/0 → igw-…</code>가 active인지 봅니다. EC2에 공인 IP도 있어야 합니다.</li>
+        <li><b>EC2 들어오는 규칙:</b> 443과 80을 <code>0.0.0.0/0</code>에 엽니다. 22와 앱 포트 8000은 열지 않습니다.</li>
+        <li><b>EC2 나가는 규칙:</b> 처음에는 전체 허용으로 확인합니다. 좁힐 때는 SSM, ECR, ECR용 S3, OS 패키지, 메일 주소가 필요합니다.</li>
+        <li><b>RDS 규칙:</b> 5432의 출발지를 EC2 <b>보안 그룹</b>으로 지정하고 공개 접근을 끕니다.</li>
+        <li><b>네트워크 ACL:</b> 응답을 기억하지 않으므로 들어오고 나가는 규칙이 모두 필요합니다.</li>
+      </ol>
+</div></details>
     </section>
 
     <section class="section" id="proxy">
-      <p class="handoff">네트워크가 EC2까지 도착한 다음에는 누가 HTTPS를 받아 Django에 넘기는지 결정해야 합니다. 여기서 Nginx와 로드 밸런서의 위치를 비교합니다.</p>
-      <h2>Nginx는 어디에 두는 게 일반적인가요?</h2>
-      <p class="lead architecture-intro">Nginx는 HTTP 요청을 받아 다른 서버나 프로세스로 전달하는 웹 서버·reverse proxy입니다. “EC2 안”은 EC2 호스트에서 실행한다는 뜻이고, “앞단 별도”는 Nginx 전용 머신이나 AWS 관리형 Load Balancer가 앱 인스턴스보다 먼저 요청을 받는 구조입니다. 규모와 가용성 요구에 따라 선택합니다.</p>
-      <details class="learning"><summary>왜 Django 컨테이너를 443에 바로 노출하지 않고 앞단을 두나요?</summary><p>앞단은 브라우저의 HTTPS 연결을 받고 인증서를 제시한 다음 내부 앱으로 요청을 전달합니다. 이 지점에서 TLS 갱신, HTTP→HTTPS 이동, 요청 로그와 제한을 관리할 수 있습니다. 단일 EC2에서는 Nginx를 호스트나 컨테이너로 둘 수 있고, 규모가 커지면 관리형 Load Balancer를 앞단에 둘 수도 있습니다. TRACEBACK은 초기 비용과 운영 범위를 고려해 같은 EC2의 호스트 Nginx를 선택했습니다. Nginx HTTP는 설치·확인했고 TLS·443 프록시 연결은 남아 있습니다.</p></details>
-      <div class="status-key"><span class="badge">일반 패턴 비교</span><span class="badge done">현재 TRACEBACK 선택: 같은 EC2의 호스트 Nginx</span></div>
-      <div class="architecture">
-        <article class="selected">
-          <span class="pattern">소규모 · 단일 서버</span><h3>Nginx를 앱 EC2 호스트에 설치</h3>
-          <div class="route-diagram" aria-label="인터넷에서 EC2 호스트 Nginx를 거쳐 Docker 앱으로 요청이 전달됩니다"><span>인터넷</span><b>→</b><span>EC2 보안 그룹 80/443</span><b>→</b><span>Nginx (EC2 host)</span><b>→</b><span>127.0.0.1:8000 Docker 앱</span></div>
-          <p><b>요청이 어떻게 흐르나:</b> Vercel이 <code>https://api.dev-traceback.com</code>에 요청합니다. Route 53이 EIP를 알려주고, EC2의 443에서 Nginx가 TLS를 끝낸 뒤 Docker 안의 Django로 전달합니다. Django는 private 경로로 RDS에 연결합니다.</p>
-          <ul><li><b>좋은 점:</b> 별도 LB나 Nginx 서버 비용이 없고 구조가 작아 배우기 쉽습니다.</li><li><b>감수할 점:</b> 한 EC2가 장애 나면 Nginx와 앱이 함께 중단됩니다. OS 보안 업데이트, Nginx 설정, 인증서 갱신을 직접 관리합니다.</li><li><b>보안 경계:</b> 외부에는 80/443만 열고 앱 8000은 localhost에만 bind합니다. RDS 5432는 EC2 보안 그룹에서만 허용합니다.</li></ul>
-          <p><b>우리 선택:</b> 지금 dev는 이 방식입니다. 배포 스크립트는 <code>docker-compose.yml</code>과 <code>docker-compose_prod.yml</code>을 함께 읽습니다. 기본 파일의 <code>127.0.0.1:8000:8000</code> 게시 설정은 운영 오버레이와 합쳐진 결과에도 남아 있으므로, 호스트 Nginx가 EC2 내부에서 앱에 연결할 통로는 준비되어 있습니다. 이 포트는 loopback에만 묶여 외부 인터넷에 직접 공개되지 않습니다.</p>
-        </article>
-        <article>
-          <span class="pattern">같은 EC2 · Nginx도 컨테이너</span><h3>Nginx를 Docker Compose 서비스로 실행</h3>
-          <div class="route-diagram" aria-label="EC2의 80/443 포트가 Nginx 컨테이너에 연결되고 Docker 내부 네트워크에서 Django로 전달됩니다"><span>인터넷</span><b>→</b><span>EC2 80/443</span><b>→</b><span>Nginx 컨테이너</span><b>→</b><span>Docker 내부망의 Django</span></div>
-          <p>별도 서버를 만드는 방식은 아닙니다. 호스트 Nginx처럼 EC2 한 대에서 동작하지만, Nginx 프로세스도 컨테이너로 포장해 Compose가 앱과 함께 관리합니다.</p>
-          <ul><li><b>좋은 점:</b> Nginx 버전과 설정을 이미지/코드로 관리하고 호스트 패키지 설치를 줄일 수 있습니다.</li><li><b>감수할 점:</b> Compose 네트워크와 인증서 파일·갱신, Nginx 컨테이너 재시작 의존성까지 직접 설계해야 합니다.</li><li><b>중요:</b> 컨테이너로 옮겨도 장애 경계와 서버 비용은 여전히 EC2 한 대 기준입니다.</li></ul>
-          <p><b>현재 선택은 아님:</b> 이 프로젝트의 Nginx 예시는 호스트에 설치하는 구성을 전제로 합니다. 컨테이너 방식으로 바꾸려면 Compose 네트워크와 TLS 보관·갱신을 함께 바꿔야 합니다.</p>
-        </article>
-        <article>
-          <span class="pattern">여러 앱 서버 · 확장/가용성</span><h3>관리형 ALB를 앱 EC2 앞에 둠</h3>
-          <div class="route-diagram" aria-label="인터넷 요청이 ALB에서 TLS 종료 후 여러 private EC2 대상으로 분배됩니다"><span>인터넷</span><b>→</b><span>ALB 443 + 인증서</span><b>→</b><span>target group / health check</span><b>→</b><span>EC2 앱들</span></div>
-          <p><b>요청이 어떻게 흐르나:</b> AWS Application Load Balancer가 외부 HTTPS 연결을 받고 인증서를 사용해 TLS를 끝낼 수 있습니다. Listener 규칙이 건강한 target에 요청을 전달하고, 여러 EC2·가용 영역으로 분산할 수 있습니다.</p>
-          <ul><li><b>좋은 점:</b> 인스턴스 여러 대로 요청 분산, health check, host/path routing, 인증서 관리를 AWS에서 제공받습니다.</li><li><b>감수할 점:</b> ALB 시간·처리량 요금과 대상 보안 그룹, target group, listener 등 설정이 추가됩니다. 앱 인스턴스 한 대만 두면 그 인스턴스 장애를 해결하지 못해 고가용성이 완성되지는 않습니다.</li><li><b>Nginx는 필수 아님:</b> 앱 앞의 라우팅과 TLS를 ALB가 담당하면 Django/Gunicorn으로 직접 전달할 수 있습니다. 앱별 특별한 proxy 설정이 필요하면 ALB 뒤에 Nginx를 둘 수 있지만, 두 겹으로 둘 이유가 있는지 확인합니다.</li></ul>
-          <p><b>일반적인 사용 시점:</b> 여러 EC2로 수평 확장하거나 가용 영역 간 장애 대응이 필요할 때 선택합니다. AWS는 ALB를 대상 그룹과 health check를 사용해 여러 target으로 HTTP/HTTPS를 라우팅하는 관리형 서비스로 설명합니다.</p>
-        </article>
-        <article>
-          <span class="pattern">특별한 네트워크 요구</span><h3>Nginx 전용 EC2를 따로 운영</h3>
-          <div class="route-diagram" aria-label="별도 공개 Nginx EC2가 private 앱 EC2로 요청을 프록시합니다"><span>인터넷</span><b>→</b><span>Nginx 전용 EC2</span><b>→</b><span>private 앱 EC2</span><b>→</b><span>RDS</span></div>
-          <p><b>요청이 어떻게 흐르나:</b> 공개 프록시 서버가 TLS와 reverse proxy를 담당하고 앱 서버는 private subnet에 둘 수 있습니다. 이때 프록시 서버와 앱 서버 사이의 보안 그룹 규칙·장애 대응도 직접 설계해야 합니다.</p>
-          <ul><li><b>가능한 이유:</b> 프록시 계층을 앱 호스트와 분리하거나 여러 내부 서비스에 공통으로 붙이는 특수한 요구가 있을 수 있습니다.</li><li><b>감수할 점:</b> EC2 한 대와 운영 대상이 추가되고, 그 Nginx가 단일 장애 지점이 될 수 있습니다. 고가용성을 얻으려면 프록시도 여러 대와 앞단 분산이 필요합니다.</li><li><b>실무 판단:</b> AWS에서 단순히 “서버를 나누고 싶다”는 이유라면 전용 Nginx EC2부터 늘리기보다 ALB 같은 관리형 진입점이 요구에 맞는지 비교합니다.</li></ul>
-          <p><b>우리 현재 선택은 아님:</b> dev는 EC2 한 대이고 앞단 전용 인스턴스를 따로 두지 않습니다.</p>
-        </article>
+      <h2>같은 EC2의 Nginx가 HTTPS를 받아 Django에 넘깁니다</h2>
+      <p class="lead">서버가 한 대라서 가장 단순하고 추가 비용이 없습니다. 대신 이 EC2가 멈추면 Nginx와 앱이 함께 멈춥니다.</p>
+      <div class="route-diagram"><span>인터넷</span><b>→ 443</b><span>Nginx · 인증서</span><b>→ 127.0.0.1:8000</b><span>Django 컨테이너</span></div>
+      <details class="more"><summary>다른 방법과 비교하면?</summary><div>
+<dl class="plain">
+        <dt>EC2에 Nginx 설치 · 선택</dt><dd>서버 한 대로 충분할 때. 인증서 갱신을 직접 관리합니다.</dd>
+        <dt>Nginx도 컨테이너로</dt><dd>설정을 코드로 관리하고 싶을 때. 비용과 장애 범위는 같습니다.</dd>
+        <dt>AWS 로드 밸런서(ALB)</dt><dd>앱 서버가 여러 대일 때. 인증서와 상태 확인을 AWS가 맡고 요금이 추가됩니다.</dd>
+        <dt>Nginx 전용 EC2</dt><dd>프록시를 꼭 분리해야 할 때. 서버가 늘고 그 서버가 새로운 장애 지점이 됩니다.</dd>
+      </dl>
+</div></details><details class="more"><summary>왜 Django를 바로 공개하지 않나요?</summary><div>
+<p>인증서 갱신, HTTP → HTTPS 이동, 요청 제한을 앞단 한 곳에서 처리하기 위해서입니다. 앱 포트 8000은 EC2 안에서만 열려 있습니다.</p>
+</div></details>
+      <h3 id="https-sequence">HTTPS를 여는 순서: 지금은 ③ 앞입니다</h3>
+      <div class="certificate-path">
+        <article><b>① DNS·포트 80 ✓</b><small>도메인이 EC2를 가리킴</small></article>
+        <article><b>② 검증 경로 ✓</b><small>임시 HTTP로 응답 확인</small></article>
+        <article><b>③ 인증서 발급</b><small>Certbot이 도메인 소유를 확인</small></article>
+        <article><b>④ 443 열기</b><small>Nginx에 인증서를 연결하고 외부 확인</small></article>
       </div>
-      <div class="notice"><strong>TLS 종료란?</strong> 브라우저/Vercel과 HTTPS로 암호화된 연결을 Nginx나 ALB가 받아 인증서를 제시하고 복호화하는 위치를 말합니다. 현재 계획에서는 EC2 호스트 Nginx가 인증서를 사용합니다. ALB 패턴에서는 보통 HTTPS listener에 인증서를 연결합니다. 한 연결의 어느 지점에서 TLS가 끝나는지 알아야 Django에 올바른 scheme/host 정보를 전달하고 secure cookie·CSRF를 검증할 수 있습니다.</div>
-      <h3 id="https-sequence">도메인이 생긴 다음 HTTPS를 여는 순서</h3>
-      <p>HTTPS는 <b>도메인 이름 + 그 이름의 소유를 확인해 발급받은 TLS 인증서 + 인증서를 제시할 웹 서버</b>가 함께 있어야 합니다. 이 프로젝트의 <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">Nginx 설정 예시</a>는 인증서 파일이 이미 있다고 가정하므로, 파일을 바로 활성화하면 인증서 경로가 없어 Nginx 시작에 실패할 수 있습니다.</p>
-      <div class="certificate-path" aria-label="인증서 발급부터 프록시 검증까지의 순서">
-        <article><b>① DNS·포트 80 확인</b><small>A 레코드가 EC2 EIP를 가리키고 보안 그룹이 80을 받는지 확인합니다. TRACEBACK은 두 설정을 확인했습니다.</small></article>
-        <article><b>② HTTP 검증 경로 열기</b><small>Nginx를 설치하고 인증서가 없어도 시작 가능한 임시 HTTP 설정에서 <code>/.well-known/acme-challenge/</code>를 제공합니다. TRACEBACK은 외부에서 응답을 확인했습니다.</small></article>
-        <article><b>③ ACME 인증서 발급</b><small>예: Let's Encrypt의 ACME client가 위 경로로 도메인 소유를 검증한 뒤 인증서·개인 키를 저장합니다. 발급과 갱신은 아직 미설정입니다.</small></article>
-        <article><b>④ 443 프록시와 외부 검사</b><small>인증서 경로를 확인한 뒤 Nginx 설정을 활성화하고 설정 검사·재시작을 합니다. HTTPS 응답, 갱신 시험, Django proxy header를 확인합니다. 아직 미검증입니다.</small></article>
-      </div>
-      <div class="grid two">
-        <article class="panel"><h3>인증서 요청 예시 · EC2 호스트에서</h3><p>Amazon Linux 2023의 Nginx·Certbot을 쓰는 HTTP-01 예시입니다. TRACEBACK은 Nginx 설치와 임시 HTTP 검증 경로의 외부 확인까지 실행했고, 인증서 발급은 아직입니다.</p><div class="code-frame"><div class="code-frame-head"><strong>실행 예시 · Nginx와 인증서 준비</strong><span>예시 행 번호 · 저장소 원본 행과 다름</span></div><pre class="code-sample" aria-label="실행 예시 · Nginx와 인증서 준비"><code><span class="code-row" data-line="1">sudo dnf install -y nginx certbot</span><span class="code-row" data-line="2">sudo mkdir -p /var/www/certbot/.well-known/acme-challenge</span><span class="code-row" data-line="3"># 먼저 아래의 HTTP 전용 임시 설정을 만들고:</span><span class="code-row" data-line="4">sudo nginx -t</span><span class="code-row" data-line="5">sudo systemctl enable --now nginx</span><span class="code-row" data-line="6">sudo certbot certonly --webroot -w /var/www/certbot -d api.dev-traceback.com</span><span class="code-row" data-line="7"># 인증서 발급 후 임시 .conf를 비활성화하고 최종 예시를 설치:</span><span class="code-row" data-line="8">sudo nginx -t</span><span class="code-row" data-line="9">sudo systemctl reload nginx</span><span class="code-row" data-line="10">sudo certbot renew --dry-run</span></code></pre></div><p>임시 <code>/etc/nginx/conf.d/traceback-acme.conf</code>에는 아래처럼 인증서가 필요 없는 80 설정만 둡니다. 발급 뒤 이 임시 파일을 <code>.conf</code>가 아닌 이름으로 바꾸고 최종 <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">저장소 예시</a>를 <code>/etc/nginx/conf.d/traceback.conf</code>로 옮깁니다. 저장소 파일은 배포 스크립트가 EC2 호스트로 자동 복사하지 않으므로 별도로 전달해야 합니다.</p><div class="code-frame"><div class="code-frame-head"><strong>설정 예시 · HTTP 검증 경로</strong><span>관련 템플릿 deploy/nginx/traceback.conf.example 1–32행 · 설명용 발췌 · 원본 행과 일대일로 대응하지 않음 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">원본 파일 열기</a></span></div><pre class="code-sample" aria-label="설정 예시 · HTTP 검증 경로"><code><span class="code-row" data-line="1">server {</span><span class="code-row" data-line="2">    listen 80;</span><span class="code-row" data-line="3">    server_name api.dev-traceback.com;</span><span class="code-row" data-line="4">    location /.well-known/acme-challenge/ {</span><span class="code-row" data-line="5">        root /var/www/certbot;</span><span class="code-row" data-line="6">    }</span><span class="code-row" data-line="7">}</span></code></pre></div><p>HTTP-01은 80 포트로 파일을 확인합니다. DNS-01은 DNS 레코드로 확인하는 대안입니다. 인증서 자동 갱신 timer와 갱신 뒤 Nginx reload hook까지 확인해야 운영이 끝납니다. <a href="https://docs.aws.amazon.com/linux/al2023/ug/SSL-on-amazon-linux-2023.html">Amazon Linux 2023 TLS 안내</a> · <a href="https://eff-certbot.readthedocs.io/en/stable/using.html#webroot">Certbot webroot 방식</a>.</p></article>
-        <article class="panel"><h3>이 저장소의 Nginx 설정이 소비하는 값</h3><div class="code-frame"><div class="code-frame-head"><strong>설정 예시 · 인증서 경로</strong><span>관련 템플릿 deploy/nginx/traceback.conf.example 1–32행 · 설명용 발췌 · 원본 행과 일대일로 대응하지 않음 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">원본 파일 열기</a></span></div><pre class="code-sample" aria-label="설정 예시 · 인증서 경로"><code><span class="code-row" data-line="1">server_name api.dev-traceback.com;</span><span class="code-row" data-line="2">ssl_certificate /etc/letsencrypt/live/api.dev-traceback.com/fullchain.pem;</span><span class="code-row" data-line="3">ssl_certificate_key /etc/letsencrypt/live/api.dev-traceback.com/privkey.pem;</span><span class="code-row" data-line="4">proxy_pass http://127.0.0.1:8000;</span><span class="code-row" data-line="5">proxy_set_header Host $host;</span><span class="code-row" data-line="6">proxy_set_header X-Forwarded-Proto $scheme;</span></code></pre></div><p>80에서는 ACME 검증 경로를 제공하고 나머지는 HTTPS로 돌립니다. 443에서는 인증서를 제시한 뒤 원래 URL 경로를 Django에 전달합니다. 앱 포트는 EC2 내부 loopback에만 열고, Django의 secure cookie·CSRF가 원래 HTTPS 요청을 알도록 Host와 scheme을 넘깁니다. <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">전체 파일 보기</a>.</p></article>
-      </div>
-      <div class="notice danger"><strong>현재 연결이 여기서 멈춥니다:</strong> 2026-10-04 외부에서 <code>https://api.dev-traceback.com/_allauth/browser/v1/config</code>의 443 연결이 거부됐습니다. DNS와 보안 그룹은 EC2로 가는 길을 열었지만, EC2의 Nginx에는 아직 443 수신 설정과 인증서가 없습니다. 포트 허용만으로 수신 프로그램이 생기지는 않습니다. 인증서·443 설정 뒤 <code>curl -i https://api.dev-traceback.com/_allauth/browser/v1/config</code>로 공개 경로를 검사합니다. 앱이 아직 배포되지 않았으므로 그때도 200이 보장되지는 않습니다. Vercel rewrite는 적용됐고 현재 인증 경로는 502입니다.</div>
-      <div class="notice"><strong>Compose 파일을 왜 두 개 읽나요?</strong> 기본 파일은 로컬/공통 앱의 포트와 네트워크를 정의하고, <code>docker-compose_prod.yml</code>은 이미지·운영 보안·health check·DB 제거 설정을 덧씌웁니다. 배포 스크립트가 두 파일을 <code>docker compose -f … -f …</code>로 함께 적용합니다. 따라서 한 파일만 보고 최종 포트가 없다고 판단하면 안 됩니다. 병합된 결과는 <code>docker compose … config</code>로 확인합니다. 이 명령은 <code>env_file</code>의 비밀값도 출력할 수 있으므로 실제 서버 출력은 공개 로그·이슈에 붙이지 않습니다.</div>
-      <div class="notice warn"><strong>아직 필요한 실제 작업:</strong> EC2 보안 그룹의 80/443 허용, Nginx HTTP 80, ACME 검증 경로는 확인했습니다. 인증서 발급·갱신, Nginx 443 프록시, 앱의 localhost 8000 실행, 실제 HTTPS 요청 검증이 남았습니다.</div>
-    </section>
-
-    <section class="section" id="choice">
-      <p class="handoff">앞의 경로를 dev와 prod에 어떻게 적용할지 결정합니다. 서버를 한 대로 시작하는 선택과 환경 분리는 배포 대상과 위험 범위를 바꿉니다.</p>
-      <h2>dev/prod 서버를 어떻게 운영할까요?</h2>
-      <p class="lead">저장소의 현재 설계와 GitHub Actions는 dev·prod 각각의 서버와 DB를 기준으로 만들어져 있습니다. 아래 선택지를 눌러 비용과 운영 영향을 비교하세요.</p>
-      <div class="selector" role="group" aria-label="운영 방식 선택">
-        <button type="button" data-choice="one" aria-pressed="true">① dev로 검증 후 prod 분리</button>
-        <button type="button" data-choice="two" aria-pressed="false">② 현재 dev를 prod로 전환</button>
-        <button type="button" data-choice="three" aria-pressed="false">③ EC2 한 대에서 dev/prod 공존</button>
-      </div>
-      <p id="choice-result" class="notice" aria-live="polite"><span class="decision">권장: ① 현재 확정 설계대로 진행</span><br>개발 중인 서버에는 개발 코드만 배포합니다. 안정화 시 별도 prod EC2·RDS·Vercel 프로젝트를 만들고, 기존 CI/CD가 검증한 이미지 digest를 승격합니다.</p>
-      <div class="grid three">
-        <article class="option recommended" data-option="one"><h3>① 개발은 개발대로 <span class="badge done">권장</span></h3><p><strong>흐름:</strong> 지금은 dev 환경을 완성하고 테스트합니다. 서비스 공개 준비가 되면 독립된 prod 환경을 구축합니다.</p><ul><li>기존 feature → development → main 흐름과 CI/CD를 유지</li><li>개발 실패가 운영 고객에게 바로 영향 주지 않음</li><li>당장은 prod EC2/RDS를 만들지 않아 비용 지출을 미룸</li><li>prod 구축 후에는 서버·DB 등 운영비가 추가됨</li></ul></article>
-        <article class="option" data-option="two" hidden><h3>② 기존 dev 인스턴스를 prod로 전환</h3><p><strong>흐름:</strong> 이 서버를 운영 서버로 바꾸고 dev 자동 배포는 멈춥니다.</p><ul><li>당장 별도 prod EC2를 만들지 않으므로 인스턴스 비용을 미룸</li><li>dev에 push할 때 운영 서버가 바뀌지 않게 workflow/환경값을 먼저 바꿔야 함</li><li>테스트 공간이 사라져 다시 dev를 만들면 이중 작업</li><li>RDS와 Vercel 환경 분리도 다시 설계해야 함</li></ul><p class="small">지금의 `DEVELOPMENT_INSTANCE_ID` 배포 경로를 그대로 두면 개발 코드가 운영 서버로 갈 수 있어 현재 구조와 맞지 않습니다.</p></article>
-        <article class="option" data-option="three" hidden><h3>③ 한 EC2에서 dev·prod 같이 실행</h3><p><strong>흐름:</strong> 한 호스트의 별도 Compose stack·환경변수·도메인으로 두 앱을 운영합니다.</p><ul><li>EC2 한 대 사용으로 호스트 비용을 줄일 수 있음</li><li>dev/prod별 Docker 포트, Nginx route, DB 접근, 배포 workflow를 직접 분리해야 함</li><li>현재 <code>t3.micro</code>의 CPU·메모리와 장애 지점을 공유</li><li>호스트 장애나 잘못된 배포가 양쪽 환경에 영향</li></ul><p class="small">서버는 한 대라도 DB·자격증명·로그인 도메인은 분리해야 하고, 지금 CI/CD도 수정해야 합니다.</p></article>
-      </div>
-      <div class="notice warn"><strong>비용 관점:</strong> 옵션 ①은 지금 prod 인프라 비용을 시작하지 않는 방법입니다. RDS를 멈춰도 스토리지·백업 비용은 남고, 현재 기록된 생성 추정은 인스턴스와 20 GiB 저장소만 월 USD 20.87입니다. AWS 크레딧은 지출 상한이 아닙니다. S3는 비어 있는 동안 비용이 작지만 요청·저장·전송에 따라 달라질 수 있습니다.</div>
-    </section>
-
-    <section class="section" id="steps">
-      <p class="handoff">선택한 dev 구성을 실제로 만드는 순서입니다. 위 개념과 상태 지도를 콘솔·터미널 작업에 대응시킵니다.</p>
-      <h2>첫 개발 배포 순서</h2>
-      <p class="lead">아래는 추천안 ① 기준입니다. 비용이 생기는 AWS 변경이나 공개 엔드포인트 설정은 각 단계에서 실제 계정과 요금을 확인합니다.</p>
-      <div class="numbers">
-        <article class="step"><h3>운영 모드를 먼저 정하고 배포 코드를 확인</h3><p>Dev 서버를 dev 전용으로 유지합니다. 로컬 backend/client 변경을 `development`에 반영할 계획이라면 해당 브랜치 상태와 CI를 확인합니다. 서버에서 저장소를 pull하는 작업은 하지 않습니다.</p><ul><li>CI quality/test 녹색인지 확인</li><li>개발 deployment GitHub Environment 및 AWS OIDC 값 준비</li><li>main에 직접 배포하거나 dev/prod 인스턴스 ID를 섞지 않기</li></ul></article>
-        <article class="step"><h3>EC2 실행 기반과 최소 권한 설정</h3><p>인스턴스 역할에 기존 SSM 권한과 ECR pull 권한이 모두 필요합니다. EC2에 Docker Engine, Compose v2, AWS CLI v2를 준비하고 `/opt/traceback`을 만듭니다.</p><ul><li>현재 보안 그룹: 웹 80/443 허용, SSH 22 미개방</li><li>ECR private repository는 immutable image tag로 준비</li><li>GitHub OIDC provider와 개발 전용 deploy role 생성; 장기 AWS 키를 GitHub에 넣지 않음</li><li>RDS는 앱 마이그레이션/테스트 동안만 켜고 종료 후 중지</li></ul></article>
-        <article class="step"><h3>앱용 DB 사용자와 EC2 비밀값 준비</h3><p>RDS master password를 앱 런타임에 재사용하지 말고, Django용 DB 사용자·DB를 분리합니다. 비밀값은 로컬 Git 파일이나 Vercel frontend에 두지 않습니다.</p><ul><li>각 EC2의 미추적 파일: <code>/opt/traceback/.env</code>, 권한 600</li><li>dev 설정은 <code>DJANGO_SETTINGS_MODULE=config.settings.development</code>; 현재 코드에서 <code>DEBUG=False</code></li><li><code>TRACEBACK_DATABASE_URL</code>은 private RDS endpoint와 앱 DB 계정 사용</li><li><code>FRONTEND_BASE_URL</code>은 Vercel 개발 origin; Django secret, SES, Kakao 값은 환경별 별도 보관</li><li>환경변수 이름과 목적은 이 문서의 환경변수 절에서 확인</li></ul></article>
-        <article class="step"><h3>API 도메인과 reverse proxy 연결</h3><p>이미 준비한 <code>api.dev-traceback.com</code>의 요청을 EC2 안의 Django 앱까지 전달해야 합니다. 현재 선택은 호스트 Nginx가 TLS/HTTPS를 처리하고 같은 EC2의 Docker 앱으로 proxy하는 방식입니다.</p><ul><li>Compose 기본 파일의 localhost publish와 운영 오버레이를 함께 배포합니다. 병합된 포트는 <code>127.0.0.1:8000</code>이라 Nginx는 연결할 수 있고 외부 사용자는 직접 접근하지 못합니다.</li><li>Nginx가 <code>/_allauth</code>, <code>/accounts</code>, <code>/api</code> 요청의 경로를 보존해 upstream으로 전달</li><li><code>X-Forwarded-Proto: https</code>와 원래 Host를 Django에 전달해 HTTPS cookie/CSRF 동작을 검증</li><li>대안은 Nginx 컨테이너 또는 ALB입니다. 같은 EC2의 Nginx 컨테이너는 배포 방식이 달라지고, ALB는 별도 AWS 서비스와 비용이 추가됩니다.</li></ul></article>
-        <article class="step"><h3>GitHub Environment와 첫 배포 설정</h3><p><code>development</code> Environment와 보호된 <code>development</code> 브랜치는 설정 완료. GitHub가 이 저장소의 OIDC token으로 deploy role을 맡고, SHA-tag 이미지를 ECR에 push한 뒤 <code>DEVELOPMENT_INSTANCE_ID</code>로 지정한 EC2에 SSM 명령을 보냅니다.</p><ul><li><code>AWS_REGION=ap-northeast-2</code> · 리전</li><li><code>ECR_REPOSITORY=traceback</code> · private image repository</li><li><code>AWS_DEPLOY_ROLE_ARN=arn:aws:iam::968579693658:role/traceback-development-deploy</code> · OIDC로 맡는 IAM role 주소</li><li><code>DEVELOPMENT_INSTANCE_ID=i-051f85a1ac4e64a2c</code> · 배포 명령 대상 EC2</li></ul><p><code>.env.dev.git</code>은 기록용입니다. GitHub가 자동으로 읽지 않으므로 저장소 Settings → Environments → development에 별도로 입력합니다. 정적 Access Key는 등록하지 않았습니다.</p></article>
-        <article class="step"><h3>서버 배포 뒤 Vercel 환경별 연결</h3><p>client repo의 <code>vercel.ts</code>는 <code>DJANGO_ORIGIN</code> 하나를 읽어 rewrite를 구성합니다. 2026-10-03 콘솔에서 Production 범위에 변수를 저장했습니다. Production Branch가 <code>development</code>인 이 개발 전용 프로젝트에서는 이 범위가 개발 프런트 배포에 적용됩니다.</p><ul><li><b>Production scope:</b> <code>DJANGO_ORIGIN=https://api.dev-traceback.com</code> 등록 완료. 2026-10-04 재배포로 값이 적용됐습니다. 현재 API HTTPS 연결이 거부되어 인증 경로는 502입니다.</li><li><b>Preview scope:</b> 다른 브랜치와 PR 미리보기 배포에 적용됩니다. Preview URL의 CSRF trusted origins와 Kakao callback 정책을 정하기 전에는 비워 둡니다.</li><li><b>Development scope:</b> <code>vercel dev</code> 및 Vercel CLI가 값을 가져오는 로컬 개발용입니다. 일반 로컬 Vite 개발 서버는 client의 로컬 proxy를 쓰므로 여기에 자동 적용되지 않습니다.</li><li><code>.env.dev</code>는 로컬 파일이며 Vercel에 자동 업로드되지 않습니다. Vercel Dashboard에 등록한 값과 별개로 관리합니다.</li><li>DB 비밀번호, Django secret, SES, Kakao secret은 Vercel에 넣지 않습니다. 현재 <code>vercel.ts</code>가 소비하는 값은 공개 HTTPS origin인 <code>DJANGO_ORIGIN</code>뿐입니다.</li><li>API HTTPS 연결 뒤 <code>/_allauth</code>, <code>/accounts</code>, <code>/api</code> rewrite와 cookie/CSRF/Kakao callback을 브라우저에서 검증</li></ul></article>
-        <article class="step"><h3>외부에서 인증·DB·메일을 검증하고 끄기</h3><p>개발용 Vercel 주소에서 설정 endpoint, 이메일 가입/인증, 로그인/로그아웃, CSRF 변경 요청, Kakao callback과 계정 연결 해제를 확인합니다.</p><ul><li>Vercel에서 <code>/_allauth/browser/v1/config</code>가 200으로 오고 Django에서 DB 응답</li><li>HTTPS cookie, proxy host/protocol, Django allowed hosts와 CSRF 동작 확인</li><li>외부 HTTP/HTTPS에서 앱만 노출되는지 확인; RDS는 계속 private</li><li>메일 발송을 실사용 테스트할 계획이면 SES production access와 verified sender/domain도 확인</li><li>RDS는 테스트 종료 후 중지. S3 업로드 IAM은 기능이 생길 때만 최소 prefix 권한으로 추가</li></ul></article>
-      </div>
-    </section>
-
-    <section class="section" id="glossary">
-      <p class="handoff">설정 중 낯선 단어가 나오면 이 용어집으로 돌아오세요. 앞의 흐름을 다시 읽을 때 필요한 네트워크·AWS 말을 정리합니다.</p>
-      <h2>처음 나오는 네트워크 용어</h2>
-      <p class="lead">위의 요청·배포 그림에서 낯선 단어를 다시 찾는 참고용입니다. 단어가 서로 어디에 놓이고 무엇을 결정하는지는 <a href="1-aws-ssm-ssh-learning-guide.html#aws-terms">VPC·서브넷·경로·권한 구조도</a>와 이 문서의 네트워크 점검 그림을 함께 보세요.</p>
-      <div class="grid two">
-        <article class="panel"><h3>일반 네트워크 용어</h3><dl><dt>HTTP · HTTPS</dt><dd>HTTP는 웹 요청·응답 형식이고 HTTPS는 그 통신을 TLS로 암호화한 방식입니다. 보통 80/443 포트를 사용합니다.</dd><dt>TLS 인증서 · 개인 키</dt><dd>인증서는 접속한 도메인의 서버 신원을 증명하고 암호화 연결을 돕습니다. 대응하는 개인 키는 서버에서 보호하며 공개 저장소에 넣지 않습니다.</dd><dt>CA · ACME</dt><dd>CA는 인증서를 발급하는 기관, ACME는 도메인 확인과 발급·갱신을 자동화하는 규약입니다. Let's Encrypt와 Certbot은 각각 CA와 ACME client의 예입니다.</dd><dt>Reverse proxy · 역방향 프록시</dt><dd>사용자 요청을 먼저 받은 뒤 내부 앱 서버로 대신 전달하는 서버입니다. 이 구성에서는 Nginx가 해당 역할을 합니다.</dd><dt>Upstream · 전달 대상</dt><dd>프록시가 요청을 넘기는 다음 서버입니다. 여기서는 Django 앱의 <code>127.0.0.1:8000</code>입니다.</dd><dt>Loopback · 자기 자신 주소</dt><dd><code>127.0.0.1</code>은 해당 컴퓨터 자신을 가리킵니다. EC2 안의 Nginx와 앱 사이에서만 포트를 열 때 씁니다.</dd><dt>TLS 종료</dt><dd>HTTPS 암호화를 풀고 인증서를 제시하는 지점입니다. 현재 계획에서는 EC2의 Nginx가 처리합니다.</dd><dt>인바운드 / 아웃바운드</dt><dd>보안 경계로 들어오는 연결 / 그 경계에서 밖으로 나가는 연결입니다. 인터넷의 443 요청은 인바운드이고, EC2가 RDS 5432로 접속하는 것은 아웃바운드입니다.</dd></dl></article>
-        <article class="panel"><h3>AWS 및 Docker 용어</h3><dl><dt>Security Group · 보안 그룹</dt><dd>EC2나 RDS의 가상 방화벽 규칙입니다. 포트와 허용할 출발지/대상을 지정합니다.</dd><dt>ALB Listener · 수신기</dt><dd>ALB가 어떤 포트/프로토콜(예: HTTPS 443)을 받을지 정의합니다.</dd><dt>Target group · 대상 그룹</dt><dd>ALB가 요청을 전달할 앱 서버 묶음과 상태 확인 규칙입니다.</dd><dt>Health check · 상태 확인</dt><dd>앱이 요청을 처리할 수 있는지 주기적으로 검사해 정상 대상을 고르는 절차입니다.</dd><dt>Compose overlay · 설정 덧씌우기</dt><dd>여러 Compose 파일을 순서대로 합쳐 환경별 최종 구성을 만듭니다. 뒤 파일은 앞 설정을 추가하거나 바꿀 수 있습니다.</dd></dl></article>
-      </div>
+      <p class="small">저장소의 Nginx 설정은 인증서가 있다고 가정합니다. 발급 전에 켜면 Nginx가 시작되지 않습니다.</p>
+      <details class="more"><summary>인증서 발급 명령과 Nginx 설정</summary><div>
+<p><b>1. EC2에서 Nginx와 인증서를 준비합니다.</b> Amazon Linux 2023 기준 예시입니다.</p>
+      <div class="code-frame"><div class="code-frame-head"><strong>실행 예시 · Nginx와 인증서 준비</strong><span>예시 행 번호 · 저장소 원본 행과 다름</span></div><pre class="code-sample" aria-label="실행 예시 · Nginx와 인증서 준비"><code><span class="code-row" data-line="1">sudo dnf install -y nginx certbot</span><span class="code-row" data-line="2">sudo mkdir -p /var/www/certbot/.well-known/acme-challenge</span><span class="code-row" data-line="3"># 먼저 아래의 HTTP 전용 임시 설정을 만들고:</span><span class="code-row" data-line="4">sudo nginx -t</span><span class="code-row" data-line="5">sudo systemctl enable --now nginx</span><span class="code-row" data-line="6">sudo certbot certonly --webroot -w /var/www/certbot -d api.dev-traceback.com</span><span class="code-row" data-line="7"># 인증서 발급 후 임시 .conf를 비활성화하고 최종 예시를 설치:</span><span class="code-row" data-line="8">sudo nginx -t</span><span class="code-row" data-line="9">sudo systemctl reload nginx</span><span class="code-row" data-line="10">sudo certbot renew --dry-run</span></code></pre></div>
+      <p><b>2. 발급 전에는 80 포트 설정만 둡니다.</b> 파일은 <code>/etc/nginx/conf.d/traceback-acme.conf</code>입니다.</p>
+      <div class="code-frame"><div class="code-frame-head"><strong>설정 예시 · HTTP 검증 경로</strong><span>관련 템플릿 deploy/nginx/traceback.conf.example 1–32행 · 설명용 발췌 · 원본 행과 일대일로 대응하지 않음 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">원본 파일 열기</a></span></div><pre class="code-sample" aria-label="설정 예시 · HTTP 검증 경로"><code><span class="code-row" data-line="1">server {</span><span class="code-row" data-line="2">    listen 80;</span><span class="code-row" data-line="3">    server_name api.dev-traceback.com;</span><span class="code-row" data-line="4">    location /.well-known/acme-challenge/ {</span><span class="code-row" data-line="5">        root /var/www/certbot;</span><span class="code-row" data-line="6">    }</span><span class="code-row" data-line="7">}</span></code></pre></div>
+      <p><b>3. 발급 뒤 최종 설정으로 바꿉니다.</b> 저장소 파일은 자동으로 복사되지 않으므로 <code>/etc/nginx/conf.d/traceback.conf</code>로 직접 옮깁니다.</p>
+      <div class="code-frame"><div class="code-frame-head"><strong>설정 예시 · 인증서 경로</strong><span>관련 템플릿 deploy/nginx/traceback.conf.example 1–32행 · 설명용 발췌 · 원본 행과 일대일로 대응하지 않음 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/deploy/nginx/traceback.conf.example">원본 파일 열기</a></span></div><pre class="code-sample" aria-label="설정 예시 · 인증서 경로"><code><span class="code-row" data-line="1">server_name api.dev-traceback.com;</span><span class="code-row" data-line="2">ssl_certificate /etc/letsencrypt/live/api.dev-traceback.com/fullchain.pem;</span><span class="code-row" data-line="3">ssl_certificate_key /etc/letsencrypt/live/api.dev-traceback.com/privkey.pem;</span><span class="code-row" data-line="4">proxy_pass http://127.0.0.1:8000;</span><span class="code-row" data-line="5">proxy_set_header Host $host;</span><span class="code-row" data-line="6">proxy_set_header X-Forwarded-Proto $scheme;</span></code></pre></div>
+      <p><b>4. 확인합니다.</b> <code>curl -i https://api.dev-traceback.com/_allauth/browser/v1/config</code>. 앱을 배포하기 전에는 200이 아닐 수 있습니다. 자동 갱신과 갱신 뒤 Nginx reload도 확인합니다.</p>
+      <p><a href="https://docs.aws.amazon.com/linux/al2023/ug/SSL-on-amazon-linux-2023.html">Amazon Linux 2023 TLS 안내</a> · <a href="https://eff-certbot.readthedocs.io/en/stable/using.html#webroot">Certbot webroot 방식</a></p>
+</div></details><details class="more"><summary>Compose 파일을 왜 두 개 읽나요?</summary><div>
+<p>기본 파일에 운영 설정을 덧씌우기 때문입니다. 최종 결과는 <code>docker compose … config</code>로 봅니다. <b>비밀값도 출력되므로</b> 공개 로그에 붙이지 않습니다.</p>
+</div></details>
     </section>
 
     <section class="section" id="env">
-      <p class="handoff">서버와 배포 흐름을 구분했으니 각 실행 장소가 읽는 환경변수를 나눕니다. 한곳에 저장한 값이 다른 곳으로 자동 전파되지는 않습니다.</p>
-      <h2>환경변수는 저장 위치마다 목적이 달라요</h2>
-      <p class="lead">같은 값 이름이 있더라도 어디에 넣는지와 누가 읽는지 구분합니다. 절대 secret 값을 이 문서나 Git에 적지 않습니다.</p>
-      <details class="learning"><summary>GitHub Environment에 값을 넣으면 EC2의 .env도 자동으로 채워지나요?</summary><p>아니요. GitHub 변수는 workflow가 배포 중 읽는 값이고, EC2의 <code>/opt/traceback/.env</code>는 실행 중인 Django 컨테이너가 읽는 값입니다. 서로 다른 컴퓨터와 시점에 존재합니다. 이 저장소의 배포 스크립트는 EC2 환경 파일의 존재를 검사하며 비밀값을 GitHub에서 복사해 만들지 않습니다. Vercel의 <code>DJANGO_ORIGIN</code>도 별도의 Vercel 설정이며 새 배포 후 확인해야 합니다.</p></details>
-      <div class="flow" aria-label="Vercel Git 브랜치와 환경변수 범위의 관계">
-        <p class="lane-title">Git 브랜치 이름과 Vercel 환경 이름은 서로 다른 축입니다</p>
-        <div class="route-diagram" role="img" aria-label="Git development 브랜치가 Vercel 프로젝트의 Production Branch로 지정되어 Production 배포와 Production 환경변수를 사용합니다"><span>Git <code>development</code> 브랜치</span><b>→</b><span>이 프로젝트의 Production Branch</span><b>→</b><span>Vercel Production 배포</span><b>→</b><span>Production 범위 <code>DJANGO_ORIGIN</code></span></div>
-        <div class="route-diagram" role="img" aria-label="미래의 별도 운영 Vercel 프로젝트는 Git main 브랜치를 Production Branch로 지정하고 해당 프로젝트만의 Production 환경변수를 사용합니다"><span>미래의 Git <code>main</code> 브랜치</span><b>→</b><span>별도 운영 Vercel 프로젝트</span><b>→</b><span>그 프로젝트의 Production 범위 <code>DJANGO_ORIGIN</code></span></div>
-        <p class="small">일반적인 단일 프로젝트 구성은 <code>main</code>을 Production Branch로 두고, <code>development</code> 배포에는 Preview 범위 또는 브랜치별 Preview 값을 씁니다. 별도 개발·운영 프로젝트 구성에서는 각 프로젝트가 자기 Production Branch와 Production 변수를 갖습니다. TRACEBACK은 후자를 선택했고 현재는 개발 프로젝트만 존재합니다. Vercel Development 범위는 두 구성 모두 로컬 개발용입니다. <a href="https://vercel.com/docs/git">Vercel 브랜치 배포</a> · <a href="https://vercel.com/docs/environment-variables">환경변수 범위</a></p>
+      <h2>환경변수는 읽는 곳마다 따로 넣습니다</h2>
+      <p class="lead">한곳에 넣은 값이 다른 곳으로 복사되지 않습니다. 비밀값은 EC2에만 둡니다.</p>
+      <div class="grid three">
+        <article class="panel"><h3>Vercel</h3><p><b>화면을 배포할 때</b> 읽습니다.<br><code>DJANGO_ORIGIN</code> 하나</p></article>
+        <article class="panel"><h3>GitHub</h3><p><b>배포할 때</b> 읽습니다.<br>위치를 가리키는 값 4개</p></article>
+        <article class="panel"><h3>EC2 <code>.env</code></h3><p><b>앱이 실행될 때</b> 읽습니다.<br>DB·메일·Kakao 비밀값</p></article>
       </div>
-      <div class="flow extracted-inline-9" aria-label="EC2에서 Git 저장소를 갱신하는 배포와 ECR 이미지를 실행하는 배포 비교">
-        <p class="lane-title">코드를 서버에 전달하는 두 방식</p>
-        <div class="route-diagram" role="img" aria-label="Git pull 방식에서는 EC2가 저장소 코드를 받아 그곳에서 빌드하고 실행합니다"><span>방식 A · Git 저장소</span><b>→</b><span>EC2 <code>git pull</code></span><b>→</b><span>checkout에서 빌드·실행</span></div>
-        <div class="route-diagram" role="img" aria-label="이미지 방식에서는 CI가 이미지를 만들어 ECR에 올리고 EC2는 이미지를 내려받아 실행합니다"><span>방식 B · CI 이미지</span><b>→</b><span>ECR에 게시</span><b>→</b><span>EC2가 이미지 pull·실행</span></div>
-        <div class="grid two">
-          <article class="panel"><h3>A · checkout 안에 .env</h3><p>서버에서 저장소를 읽고 Compose·소스·미추적 <code>.env</code>를 한 폴더에 둘 수 있습니다. 수동 작업을 눈으로 따라가기 쉽습니다. 서버에 Git 접근과 빌드 도구가 필요하고, checkout의 브랜치·로컬 변경 상태를 관리해야 합니다. <code>.env</code>를 실수로 추적하거나 정리 명령으로 지우지 않도록 관리합니다.</p></article>
-          <article class="panel"><h3>B · 이미지 + 실행 폴더의 .env</h3><p>CI가 한 번 빌드한 이미지를 서버가 받아 실행합니다. 서버에 Git 접근이나 소스 빌드가 필요 없고 같은 image digest를 다른 환경으로 승격할 수 있습니다. 대신 CI·ECR을 먼저 구성하고, 서버에는 Compose 파일과 추적하지 않는 <code>.env</code>를 준비해야 합니다. TRACEBACK은 이 방식이며 실행 폴더로 <code>/opt/traceback</code>을 선택했습니다.</p></article>
-        </div>
-        <p class="small"><strong>환경 파일의 위치는 별도 선택입니다.</strong> A에서도 checkout 밖의 파일을 가리킬 수 있고, B에서도 실행 폴더 안의 파일을 사용할 수 있습니다. 어느 쪽이든 Git에 비밀값을 커밋하지 않고 서버에서 접근 권한을 제한합니다. Docker Compose의 <code>env_file</code>이 앱 컨테이너로 값을 전달합니다. <a href="https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/">Docker Compose 공식 설명</a></p>
-      </div>
-      <details class="learning"><summary>왜 EC2에서 git pull하지 않고 /opt/traceback/.env를 만드나요?</summary><p>일반적인 배포에는 서버가 Git 저장소를 pull해 빌드하는 방식과, CI가 이미지를 빌드해 서버가 그 이미지만 pull하는 방식이 모두 있습니다. TRACEBACK은 후자를 선택했습니다. GitHub Actions가 이미지를 ECR에 올리고, EC2는 이미지를 내려받습니다. <code>/opt/traceback</code>은 실행용 Compose 파일과 서버 설정을 모으려고 <b>우리가 정한 경로</b>이며 Git checkout이 아닙니다. 배포 스크립트가 이미지 안에서 Compose 파일 두 개를 이 디렉터리로 꺼냅니다. 스크립트는 그곳으로 이동해 <code>docker compose --env-file .env</code>를 실행하고, Compose 파일의 <code>env_file: .env</code>가 서버 전용 값을 앱 컨테이너에 전달합니다. <code>/opt</code>는 Docker나 ECR의 필수 경로가 아닙니다. Linux의 일반 디렉터리 관례에서는 추가 앱에 <code>/opt</code>, 서비스 데이터에 <code>/srv</code>, 호스트 설정에 <code>/etc</code> 계열도 사용합니다. 현재처럼 한 디렉터리에 Compose와 비밀값을 함께 두는 것은 단순한 초기 운영 선택이며, 경로를 바꾸려면 스크립트·Compose의 파일 경로·서버 파일을 함께 바꾸면 됩니다. <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/.github/scripts/deploy-common.sh">배포 스크립트</a> · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/docker-compose_prod.yml">Compose 설정</a> · <a href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch03s13.html">Linux FHS /opt</a></p></details>
-      <details class="learning"><summary>SSM으로 들어왔는데 왜 <code>/opt/traceback</code>에 못 들어가나요?</summary><p>현재 실행 폴더는 root 전용이고, Session Manager 셸 사용자는 <code>ssm-user</code>입니다. AWS의 <code>ssm:StartSession</code> 권한과 Linux 디렉터리의 소유자·그룹·실행(x) 권한은 별개입니다. 비밀 <code>.env</code>를 지키려는 선택이며, <code>id</code>와 <code>ls -ld /opt/traceback</code>으로 실제 권한을 확인합니다. 관리 권한이 있으면 <code>sudo -i</code> 뒤에 이동하고 작업 후 <code>exit</code>합니다. root 전용 폴더와 전용 배포 그룹의 장단점은 <a href="1-aws-ssm-ssh-learning-guide.html#linux-permissions">1번 접속 가이드</a>에 있습니다.</p></details>
-      <div class="notice"><strong>인증 메일도 이 서버에서 나갑니다.</strong> <a href="auth-session-allauth-guide.html">세션·allauth 선택</a>과 <a href="email-smtp-ses-guide.html">SMTP·SES 발송 흐름</a>을 먼저 보면 <code>FRONTEND_BASE_URL</code>과 SES 비밀값을 왜 EC2에 두는지 이해할 수 있습니다. 로컬은 콘솔 메일러, AWS는 SES SMTP, Vercel은 인증 요청을 전달하는 프런트입니다.</div>
-      <div class="envgrid">
-        <article class="envbox"><h3>Vercel · 개발 프런트</h3><dl><dt><code>DJANGO_ORIGIN</code></dt><dd>Production 범위에 <code>https://api.dev-traceback.com</code> 저장·재배포 완료. API HTTPS 연결 검증 전입니다.</dd><dt>Production</dt><dd>이 개발 전용 프로젝트의 Production Branch는 <code>development</code>입니다. 그 브랜치의 공개 배포는 Production 범위 값을 사용합니다.</dd><dt>Preview</dt><dd>PR/다른 브랜치 미리보기용. preview URL의 CSRF·OAuth 허용 정책이 정해질 때 연결.</dd><dt>Development</dt><dd><code>vercel dev</code>/CLI 사용 시 적용. 평소 로컬 Vite 서버는 별도 proxy 설정 사용.</dd><dt>로컬 파일</dt><dd><code>.env.dev</code>는 로컬 파일이며 자동 업로드되지 않습니다.</dd><dt>비밀값 구분</dt><dd><code>DJANGO_ORIGIN</code>은 공개 origin이라 Config 값입니다. DB 암호나 Django/Kakao/SES 비밀값은 프런트 변수에 넣지 않습니다.</dd></dl></article>
-        <article class="envbox"><h3>각 EC2 · `/opt/traceback/.env`</h3><dl><dt><code>DJANGO_SECRET_KEY</code></dt><dd>환경마다 다른 무작위 비밀키.</dd><dt><code>DJANGO_SETTINGS_MODULE</code></dt><dd>dev는 <code>config.settings.development</code>, 현재 <code>DEBUG=False</code>.</dd><dt><code>DJANGO_ALLOWED_HOSTS</code></dt><dd>실제 API 원본 host만 필요한 범위로 등록.</dd><dt><code>TRACEBACK_DATABASE_URL</code></dt><dd>private RDS 주소, 앱 전용 DB username/password, DB 이름.</dd><dt><code>FRONTEND_BASE_URL</code></dt><dd>개발 Vercel origin; confirmation/error redirect 링크가 이 주소 사용.</dd><dt>메일·카카오</dt><dd>SES SMTP credentials 및 Kakao REST/client secret/Admin key는 Django 서버에서만 보관.</dd></dl></article>
-        <article class="envbox"><h3>GitHub · `development` Environment variables</h3><dl><dt><code>AWS_REGION</code></dt><dd><code>ap-northeast-2</code> — AWS Seoul</dd><dt><code>ECR_REPOSITORY</code></dt><dd><code>traceback</code> — 실제 생성된 private repository</dd><dt><code>AWS_DEPLOY_ROLE_ARN</code></dt><dd><code>arn:aws:iam::968579693658:role/traceback-development-deploy</code> — GitHub Actions가 OIDC로 맡을 role</dd><dt><code>DEVELOPMENT_INSTANCE_ID</code></dt><dd><code>i-051f85a1ac4e64a2c</code> — SSM 배포 대상 EC2 ID</dd><dt>등록 위치</dt><dd>GitHub repo → Settings → Environments → development. `.env.dev.git`은 자동 반영되지 않음.</dd></dl></article>
-        <article class="envbox"><h3>지금은 연결하지 않을 값</h3><dl><dt>S3 bucket IAM</dt><dd>업로드 API 구현 전에는 EC2 role에 S3 권한을 주지 않습니다. private bucket만 유지.</dd><dt>Production 변수</dt><dd>prod 인프라·별도 Vercel project를 준비할 때 다른 secret·DB·origin으로 설정.</dd><dt>RDS master password</dt><dd>Django `TRACEBACK_DATABASE_URL`에 재사용하지 말고, 앱 전용 DB 계정 사용.</dd></dl></article>
-      </div>
-<details class="script-source" id="env-files">
-        <summary>환경변수 파일 3개의 전체 원문과 코드 연결 보기</summary>
+      <details class="more"><summary>EC2 .env에 넣을 값</summary><div>
+<dl class="plain">
+        <dt><code>DJANGO_SECRET_KEY</code></dt><dd>환경마다 다른 무작위 키</dd>
+        <dt><code>DJANGO_SETTINGS_MODULE</code></dt><dd>개발은 <code>config.settings.development</code></dd>
+        <dt><code>DJANGO_ALLOWED_HOSTS</code></dt><dd>실제 API 도메인만</dd>
+        <dt><code>TRACEBACK_DATABASE_URL</code></dt><dd>RDS 주소와 앱 전용 계정. 마스터 비밀번호는 쓰지 않음</dd>
+        <dt><code>FRONTEND_BASE_URL</code></dt><dd>개발 Vercel 주소. 메일 링크에 사용</dd>
+        <dt>메일·Kakao</dt><dd>SES 접속 정보, Kakao 키. <a href="email-smtp-ses-guide.html">메일 발송 흐름</a></dd>
+      </dl><p>파일은 <code>/opt/traceback/.env</code>, 권한은 600입니다. 서버가 늘거나 자동 교체가 필요해지면 Secrets Manager 같은 관리형 저장소를 검토합니다.</p>
+</div></details><details class="more"><summary>Vercel의 Production 범위에 개발 주소를 넣은 이유는?</summary><div>
+<p><b>개발 전용 Vercel 프로젝트라서</b> <code>development</code>가 Production Branch입니다. 운영은 나중에 별도 프로젝트로 만듭니다.</p>
+      <ul><li><b>Preview:</b> PR 미리보기용. CSRF·Kakao 허용 주소를 정할 때까지 비워 둡니다.</li><li><b>Development:</b> <code>vercel dev</code>로 실행할 때만 쓰입니다.</li><li><code>.env.dev</code>는 로컬 파일이라 Vercel에 올라가지 않습니다.</li></ul>
+      <p><a href="https://vercel.com/docs/git">Vercel 브랜치 배포</a> · <a href="https://vercel.com/docs/environment-variables">환경변수 범위</a></p>
+</div></details><details class="more"><summary>왜 서버에서 git pull하지 않나요?</summary><div>
+<p><b>서버에 Git 권한과 빌드 도구가 필요 없고, 검증한 이미지를 그대로 쓸 수 있어서입니다.</b> 대신 CI와 ECR을 먼저 구성해야 합니다.</p>
+      <p><code>/opt/traceback</code>은 Compose 파일과 <code>.env</code>를 두려고 정한 실행 폴더입니다. Git 저장소가 아닙니다.</p>
+</div></details><details class="more"><summary>SSM으로 들어왔는데 /opt/traceback이 안 열려요</summary><div>
+<p>root 전용 폴더이고 접속 사용자는 <code>ssm-user</code>라서 그렇습니다. <code>sudo -i</code>로 바꾼 뒤 작업하고 <code>exit</code>합니다. <a href="1-aws-ssm-ssh-learning-guide.html#linux-permissions">폴더 권한 설명</a></p>
+</div></details>
+      <h3 id="db-choice">DB도 환경마다 따로 씁니다</h3>
+      <p>같은 PostgreSQL을 쓰지만 데이터와 비밀번호는 공유하지 않습니다. 구조 변경은 migration으로 각각 적용합니다.</p>
+      <dl class="plain"><dt>로컬</dt><dd>Docker PostgreSQL. 마음껏 초기화</dd><dt>CI</dt><dd>검사 동안만 쓰고 버림</dd><dt>AWS</dt><dd>환경별 RDS</dd></dl>
+      <details class="more" id="env-files"><summary>환경 파일 3개의 원문과 읽는 코드</summary><div>
+
+        
         <p>파일명만 보면 모두 런타임 설정처럼 보이지만 역할은 다릅니다. 첫 파일은 CI가 바로 사용하는 안전한 테스트 fixture이고, 뒤의 두 파일은 사람이 복사해 실제 서버 파일을 만드는 템플릿입니다.</p>
 <h4><code>config/ci-container-smoke.env</code> · CI용 컨테이너 smoke 환경</h4><div class="code-read-layout"><div class="code-read-note"><p>CI에서 실제 AWS·RDS·메일 계정 없이 production 설정으로 앱 컨테이너를 띄워 migration과 HTTP healthcheck를 확인하는 임시 값입니다. 공개 CI 전용 secret key와 container 내부 SQLite를 쓰며 외부 서비스에 접속하지 않습니다.</p></div><div class="code-frame"><div class="code-frame-head"><strong>원본 · CI smoke 테스트 환경</strong><span>1–6행 · 저장소 원본과 일치 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/config/ci-container-smoke.env">원본 파일 열기</a> · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/config/ci-container-smoke.env#L1-L6">GitHub 해당 행</a></span></div><pre class="code-sample" aria-label="원본 · CI smoke 테스트 환경"><code><span class="code-row" data-line="1"># Public CI-only values for the production container smoke test.</span><span class="code-row" data-line="2">DJANGO_SETTINGS_MODULE=config.settings.production</span><span class="code-row" data-line="3">DJANGO_SECRET_KEY=ci-only-secret-key-with-at-least-32-bytes</span><span class="code-row" data-line="4">DJANGO_ALLOWED_HOSTS=localhost</span><span class="code-row" data-line="5">TRACEBACK_DATABASE_URL=sqlite:////tmp/traceback-ci.sqlite3</span><span class="code-row" data-line="6">FRONTEND_BASE_URL=http://localhost:5173</span></code></pre></div></div>
 <h4><code>config/server.development.env.example</code> · development EC2용 예시</h4><div class="code-read-layout"><div class="code-read-note"><p>빈 서버의 /opt/traceback/.env를 만들 때 복사하는 양식입니다. 실제 RDS endpoint, Django key, SES SMTP 자격 증명, Kakao 키는 서버에만 채웁니다. 이 파일 자체는 EC2나 Django가 자동으로 읽지 않습니다.</p></div><div class="code-frame"><div class="code-frame-head"><strong>원본 · 개발 EC2 환경 템플릿</strong><span>1–21행 · 저장소 원본과 일치 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/config/server.development.env.example">원본 파일 열기</a> · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/config/server.development.env.example#L1-L21">GitHub 해당 행</a></span></div><pre class="code-sample" aria-label="원본 · 개발 EC2 환경 템플릿"><code><span class="code-row" data-line="1"># Copy to /opt/traceback/.env on the development EC2 and replace placeholders.</span><span class="code-row" data-line="2"># This file is an example only; never commit the populated server .env.</span><span class="code-row" data-line="3">DJANGO_SECRET_KEY=replace-with-unique-development-secret</span><span class="code-row" data-line="4">DJANGO_ALLOWED_HOSTS=api.dev-traceback.com</span><span class="code-row" data-line="5">DJANGO_CSRF_TRUSTED_ORIGINS=https://traceback-client-nine.vercel.app</span><span class="code-row" data-line="6">DJANGO_SETTINGS_MODULE=config.settings.development</span><span class="code-row" data-line="7">TRACEBACK_DATABASE_URL=postgresql://replace-user:replace-password@replace-rds-endpoint:5432/traceback</span><span class="code-row" data-line="8">FRONTEND_BASE_URL=https://traceback-client-nine.vercel.app</span><span class="code-row" data-line="9"></span><span class="code-row" data-line="10"># SES SMTP for required email verification.</span><span class="code-row" data-line="11">DEFAULT_FROM_EMAIL=no-reply@verified-domain.example</span><span class="code-row" data-line="12">EMAIL_HOST=email-smtp.ap-northeast-2.amazonaws.com</span><span class="code-row" data-line="13">EMAIL_PORT=587</span><span class="code-row" data-line="14">EMAIL_HOST_USER=replace-with-ses-smtp-username</span><span class="code-row" data-line="15">EMAIL_HOST_PASSWORD=replace-with-ses-smtp-password</span><span class="code-row" data-line="16">EMAIL_USE_TLS=true</span><span class="code-row" data-line="17"></span><span class="code-row" data-line="18"># Kakao login and account unlink.</span><span class="code-row" data-line="19">KAKAO_REST_API_KEY=replace-with-kakao-rest-api-key</span><span class="code-row" data-line="20">KAKAO_CLIENT_SECRET=replace-with-kakao-client-secret</span><span class="code-row" data-line="21">KAKAO_ADMIN_KEY=replace-with-kakao-admin-key</span></code></pre></div></div>
@@ -456,22 +286,58 @@
         <div class="code-frame"><div class="code-frame-head"><strong>개념 발췌 · Django 설정 읽기</strong><span>관련 원본 config/settings/base.py 9–14행, 70–74행, 135행 · 설명용 발췌 · 원본 행과 일대일로 대응하지 않음 · <a href="https://github.com/traceback-team/traceback/blob/c292d9dbe7a43ed10da3f2d26796516ad2b18c25/config/settings/base.py">원본 파일 열기</a></span></div><pre class="code-sample" aria-label="개념 발췌 · Django 설정 읽기"><code><span class="code-row" data-line="1"># config/settings/base.py</span><span class="code-row" data-line="2">SECRET_KEY = os.environ[&quot;DJANGO_SECRET_KEY&quot;]</span><span class="code-row" data-line="3">ALLOWED_HOSTS = [host.strip() for host in os.getenv(&quot;DJANGO_ALLOWED_HOSTS&quot;, &quot;&quot;).split(&quot;,&quot;) if host.strip()]</span><span class="code-row" data-line="4">DATABASES = {&quot;default&quot;: dj_database_url.parse(os.environ[&quot;TRACEBACK_DATABASE_URL&quot;], conn_max_age=60, conn_health_checks=True)}</span><span class="code-row" data-line="5">FRONTEND_BASE_URL = os.getenv(&quot;FRONTEND_BASE_URL&quot;, &quot;http://localhost:5173&quot;).rstrip(&quot;/&quot;)</span></code></pre></div>
         <p>Django가 <code>os.environ</code>에서 값을 읽습니다. <code>DJANGO_SETTINGS_MODULE</code>은 실행할 settings 모듈을 고릅니다. production settings는 시작 시 <code>TRACEBACK_DATABASE_URL</code>이 없으면 실패하게 해 잘못된 기본 DB로 뜨지 않도록 합니다. 메일과 Kakao 값도 같은 settings 파일에서 읽습니다.</p>
         <div class="notice"><strong>왜 이렇게 골랐나:</strong> 한 EC2와 Compose 하나로 시작하는 동안 서버의 권한 <code>600</code>인 미추적 <code>.env</code>가 가장 단순하고 배포 코드에 비밀값이 들어가지 않습니다. 대안은 systemd 환경 파일이나 AWS Systems Manager Parameter Store/Secrets Manager에서 실행 시 주입하는 방식입니다. 서버 수가 늘거나 회전·감사가 중요해지면 관리형 저장소로 옮길 수 있습니다. CI는 비밀 없는 fixture를 따로 써서 AWS 값을 CI에 복사하지 않습니다. <code>DATABASE_URL</code> 대신 프로젝트가 명시적으로 요구하는 <code>TRACEBACK_DATABASE_URL</code>만 씁니다.</div>
-      </details>
-      <div class="notice"><strong>GitHub Variables와 Secrets:</strong> Workflow는 <code>vars.AWS_REGION</code>, <code>vars.ECR_REPOSITORY</code>, <code>vars.AWS_DEPLOY_ROLE_ARN</code>, <code>vars.DEVELOPMENT_INSTANCE_ID</code>를 development Environment에서 읽습니다. 앞의 role ARN은 OIDC 인증 이후 맡을 역할을 지정하고, instance ID는 작업할 EC2를 고릅니다. 장기 AWS Access Key는 넣지 않고 OIDC로 짧은 권한을 받습니다. DB 암호 같은 런타임 비밀값은 GitHub에 전달하지 않고 EC2 앱 환경에 따로 둡니다.</div>
-      <div class="envbox extracted-inline-10"><h3>런타임 비밀값 보관 방식: 일반적인 선택지와 우리 방식</h3><div class="grid two"><article class="panel"><h3>EC2의 보호된 `.env` 파일 · 현재 방식</h3><p>한두 대 서버의 시작 단계에서 구조가 단순합니다. 서버 파일 권한과 변경 이력을 직접 관리합니다. TRACEBACK은 EC2의 <code>/opt/traceback/.env</code>에 비밀값을 둡니다.</p></article><article class="panel"><h3>AWS Secrets Manager / SSM Parameter Store</h3><p>AWS에서 중앙 저장하고 IAM 권한으로 읽을 수 있습니다. 여러 서버, 감사, 자동 회전이 중요해지면 검토합니다. 저장 요금/KMS 설정과 앱 또는 배포 코드의 조회 경로가 추가되며, 현재는 선택하지 않았습니다.</p></article></div></div>
+      
+</div></details>
     </section>
 
-    <section class="section" id="cost">
-      <p class="handoff">마지막으로 선택한 경로가 비용과 보안에 어떤 영향을 주는지 확인합니다. 새 구성요소를 더할 때 이 경계로 돌아옵니다.</p>
-      <h2>비용과 안전 기준</h2>
-      <div class="grid two">
-        <article class="panel"><h3>초기 고정비 줄이기</h3><ul><li>당장은 EC2 1대, Single-AZ RDS, NAT Gateway 없음, ALB 없음</li><li>RDS는 개발/테스트 때 켜고 끝난 뒤 중지. 중지 중에도 storage/backup 요금이 남음</li><li>EC2 stop은 시간 비용을 줄일 수 있지만 public IPv4가 바뀔 수 있어 DNS와 TLS origin에 영향</li><li>현재 문서의 RDS 생성 추정 USD 20.87/월은 RDS instance + 20 GiB storage만이며 나머지 요금은 별도</li><li>ECR repository 자체는 월 정액이 아니고 이미지 저장량·인터넷 전송에 따라 과금; 빈 repo에는 저장 이미지 비용 없음</li><li>AWS credit은 bill cap이 아님. 실제 Billing과 Budget alert를 확인</li></ul></article>
-        <article class="panel"><h3>인터넷에 내보내기 전에</h3><ul><li>Django <code>DEBUG=False</code>; secret/key는 EC2 파일에만 보관</li><li>RDS internet access 비활성, 5432 source는 개발 EC2 security group만 허용 — 현재 설정 확인됨</li><li>EC2 inbound 80/443은 전 세계에서 접근 가능하고 22는 닫힘 — 현재 설정 확인됨</li><li>EC2 outbound는 전체 IPv4 허용 — 동작은 하지만 최소 권한은 아님; 사용처 검증 뒤 제한 여부 결정</li><li>기본 VPC route table의 IGW 경로는 확인됨; network ACL 규칙은 추가 확인 필요</li><li>Vercel 개발 프로젝트의 Production 범위 <code>DJANGO_ORIGIN</code>은 적용·재배포됨. API HTTPS 준비 후 인증 검증; Preview 범위는 CSRF·OAuth 정책 결정 후</li><li>Nginx HTTP·ECR pull IAM은 확인됨. TLS, 443 프록시, 런타임 <code>.env</code>, 앱 전용 RDS 사용자 준비</li><li>DB migration 전에 RDS backup/restore 지점 확인</li></ul></article>
+    <section class="section" id="choice">
+      <h2>개발 서버를 먼저 완성하고, 운영은 따로 만듭니다</h2>
+      <p class="lead">다른 선택지를 눌러 비교해 보세요.</p>
+      <div class="selector" role="group" aria-label="운영 방식 선택">
+        <button type="button" data-choice="one" aria-pressed="true">① dev로 검증 후 prod 분리</button>
+        <button type="button" data-choice="two" aria-pressed="false">② 현재 dev를 prod로 전환</button>
+        <button type="button" data-choice="three" aria-pressed="false">③ EC2 한 대에서 dev/prod 공존</button>
+      </div>
+      <p id="choice-result" class="notice" aria-live="polite"><span class="decision">추천 · 현재 방식</span><br>개발 배포가 실패해도 운영에 영향이 없습니다. 운영 서버 비용은 공개할 때부터 듭니다.</p>
+      <h3 id="cost">비용: RDS는 멈춰도 저장 요금이 남습니다</h3>
+      <ul class="plain-list"><li>지금은 EC2 1대와 RDS 1대만 둡니다. 로드 밸런서와 NAT Gateway는 없습니다.</li><li>RDS 추정액은 인스턴스와 20GiB 저장소만 월 20.87달러입니다.</li><li>AWS 크레딧은 지출 한도가 아닙니다. Budget 알림을 켭니다.</li></ul>
+    </section>
+
+    <section class="section" id="steps">
+      <h2>남은 작업은 이 순서로 합니다</h2>
+      <div class="todo">
+      <details class="more"><summary>1. 배포할 코드 확인 · 완료</summary><div>
+<p><code>development</code>의 quality·test가 통과했는지 봅니다. 개발과 운영의 EC2 ID를 섞지 않습니다.</p>
+</div></details><details class="more"><summary>2. EC2 도구와 권한 · 완료</summary><div>
+<p>Docker Engine, Compose v2, AWS CLI v2와 <code>/opt/traceback</code>을 준비합니다. EC2 역할에는 SSM과 ECR 받기 권한이 필요합니다.</p>
+</div></details><details class="more"><summary>3. 앱 DB 계정과 .env · 남음</summary><div>
+<p>RDS 마스터 계정 대신 앱 전용 계정을 만듭니다. migration 전에 RDS 백업 지점을 확인합니다. <a href="#env">넣을 값</a></p>
+</div></details><details class="more"><summary>4. 인증서와 Nginx 443 · 남음</summary><div>
+<p>인증서를 발급하고 443을 엽니다. Nginx는 원래 Host와 <code>X-Forwarded-Proto: https</code>를 Django에 넘겨야 로그인 쿠키와 CSRF가 맞게 동작합니다. <a href="#https-sequence">HTTPS 순서</a></p>
+</div></details><details class="more"><summary>5. 첫 배포 · 남음</summary><div>
+<p><code>development</code>에 push하면 이미지가 ECR에 올라가고 EC2가 실행합니다. GitHub 설정은 끝나 있습니다.</p>
+</div></details><details class="more"><summary>6. Vercel 연결 · 재배포 완료, 확인 남음</summary><div>
+<p><code>DJANGO_ORIGIN</code>은 적용됐습니다. HTTPS가 열리면 <code>/_allauth</code>, <code>/accounts</code>, <code>/api</code> 전달을 확인합니다.</p>
+</div></details><details class="more"><summary>7. 밖에서 검증 · 남음</summary><div>
+<ul><li><code>/_allauth/browser/v1/config</code>가 200인지</li><li>가입·메일 인증·로그인·로그아웃, Kakao 연결과 해제</li><li>앱 포트 8000이 밖에서 막혀 있는지</li><li>메일을 실제로 보내려면 SES 발신 승인과 도메인 인증</li><li>끝나면 RDS 중지</li></ul>
+</div></details>
       </div>
     </section>
+
+    <section class="section" id="glossary">
+      <h2>용어</h2>
+      <details class="more"><summary>낯선 단어 찾기 · 13개</summary><div>
+<div class="grid two">
+        <article class="panel"><h3>일반 네트워크 용어</h3><dl><dt>HTTP · HTTPS</dt><dd>HTTP는 웹 요청·응답 형식이고 HTTPS는 그 통신을 TLS로 암호화한 방식입니다. 보통 80/443 포트를 사용합니다.</dd><dt>TLS 인증서 · 개인 키</dt><dd>인증서는 접속한 도메인의 서버 신원을 증명하고 암호화 연결을 돕습니다. 대응하는 개인 키는 서버에서 보호하며 공개 저장소에 넣지 않습니다.</dd><dt>CA · ACME</dt><dd>CA는 인증서를 발급하는 기관, ACME는 도메인 확인과 발급·갱신을 자동화하는 규약입니다. Let's Encrypt와 Certbot은 각각 CA와 ACME client의 예입니다.</dd><dt>Reverse proxy · 역방향 프록시</dt><dd>사용자 요청을 먼저 받은 뒤 내부 앱 서버로 대신 전달하는 서버입니다. 이 구성에서는 Nginx가 해당 역할을 합니다.</dd><dt>Upstream · 전달 대상</dt><dd>프록시가 요청을 넘기는 다음 서버입니다. 여기서는 Django 앱의 <code>127.0.0.1:8000</code>입니다.</dd><dt>Loopback · 자기 자신 주소</dt><dd><code>127.0.0.1</code>은 해당 컴퓨터 자신을 가리킵니다. EC2 안의 Nginx와 앱 사이에서만 포트를 열 때 씁니다.</dd><dt>TLS 종료</dt><dd>HTTPS 암호화를 풀고 인증서를 제시하는 지점입니다. 현재 계획에서는 EC2의 Nginx가 처리합니다.</dd><dt>인바운드 / 아웃바운드</dt><dd>보안 경계로 들어오는 연결 / 그 경계에서 밖으로 나가는 연결입니다. 인터넷의 443 요청은 인바운드이고, EC2가 RDS 5432로 접속하는 것은 아웃바운드입니다.</dd></dl></article>
+        <article class="panel"><h3>AWS 및 Docker 용어</h3><dl><dt>Security Group · 보안 그룹</dt><dd>EC2나 RDS의 가상 방화벽 규칙입니다. 포트와 허용할 출발지/대상을 지정합니다.</dd><dt>ALB Listener · 수신기</dt><dd>ALB가 어떤 포트/프로토콜(예: HTTPS 443)을 받을지 정의합니다.</dd><dt>Target group · 대상 그룹</dt><dd>ALB가 요청을 전달할 앱 서버 묶음과 상태 확인 규칙입니다.</dd><dt>Health check · 상태 확인</dt><dd>앱이 요청을 처리할 수 있는지 주기적으로 검사해 정상 대상을 고르는 절차입니다.</dd><dt>Compose overlay · 설정 덧씌우기</dt><dd>여러 Compose 파일을 순서대로 합쳐 환경별 최종 구성을 만듭니다. 뒤 파일은 앞 설정을 추가하거나 바꿀 수 있습니다.</dd></dl></article>
+      </div>
+</div></details>
+    </section>
   </main>
-  <footer class="foot wrap">
-    <strong>근거 문서</strong>
+<footer class="foot wrap">
+    <details class="more"><summary>근거 문서</summary><div>
+
+    
     <ul>
       <li>Backend: <code>docs/system.md</code>, <code>docs/deployment.md</code>, <code>docs/todo.md</code>, <code>config/server.env.example</code>, <code>config/settings/development.py</code>, <code>.github/scripts/deploy-development.sh</code>, <code>.github/scripts/deploy-prod.sh</code>, <code>.github/scripts/deploy-common.sh</code>, `docker-compose_prod.yml`, `.github/workflows/ci.yml`, `.github/workflows/deploy-development.yml`, `.github/workflows/deploy-production.yml`</li>
       <li>Client: <code>../traceback-client/docs/vercel-deployment.md</code>, <code>docs/infrastructure-decision.md</code>, <code>.env.example</code>, <code>vite.config.ts</code>, `.env.dev` (값은 문서에 복사하지 않음)</li>
@@ -479,17 +345,19 @@
       <li><a href="https://vercel.com/docs/routing/rewrites">Vercel external rewrites 공식 문서</a> · <a href="https://vercel.com/docs/environment-variables/managing-environment-variables">Vercel environment variables 공식 문서</a> · <a href="https://vercel.com/docs/frameworks/frontend/react-router">Vercel React Router 공식 문서</a></li>
     </ul>
     <p>더 공부하기: <a href="4-dns-resolution-map.html">DNS가 이름을 찾는 과정</a> · <a href="3-development-ip-domain-guide.html">우리 개발 서버의 도메인과 IP</a> · <a href="1-aws-ssm-ssh-learning-guide.html">SSH와 SSM 접속 구조</a></p>
-    <p>문서 상태: Nginx HTTP와 ACME 검증 경로는 확인했습니다. API HTTPS와 앱 연결은 아직 적용 전입니다. 추천 ①은 현재 <code>docs/system.md</code>와 workflow에 기록된 환경 분리를 유지합니다.</p>
+    
     <p>참고: <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html">AWS Application Load Balancer 개요</a> · <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-listeners.html">ALB Listener와 HTTPS 처리</a> · <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html">Target group과 health check</a> · <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">Nginx reverse proxy</a></p>
+  
+</div></details>
   </footer>
   <script>
     const buttons=[...document.querySelectorAll("[data-choice]")];
     const options=[...document.querySelectorAll("[data-option]")];
     const result=document.getElementById("choice-result");
     const summaries={
-      one:"<span class=\"decision\">권장: ① 현재 확정 설계대로 진행</span><br>개발 중인 서버에는 개발 코드만 배포합니다. 안정화 시 별도 prod EC2·RDS·Vercel 프로젝트를 만들고, 기존 CI/CD가 검증한 이미지 digest를 승격합니다.",
-      two:"<span class=\"decision\">필요 작업이 큼: ② 서버를 prod로 바꾸기</span><br>개발 배포가 운영 서버에 닿지 않게 GitHub Actions 조건·Environment 변수·배포 권한을 먼저 바꿔야 합니다. 그러면 dev 테스트 환경은 없어집니다.",
-      three:"<span class=\"decision\">운영 결합도가 높음: ③ 한 EC2에 두 앱 두기</span><br>별도 Compose stack, host port, Nginx 경로, IAM/DB 경계, 두 배포 workflow를 새로 구성해야 합니다. 한 서버의 CPU·메모리·장애도 공유합니다."
+      one:"<span class=\"decision\">추천 · 현재 방식</span><br>개발 배포가 실패해도 운영에 영향이 없습니다. 운영 서버 비용은 공개할 때부터 듭니다.",
+      two:"<span class=\"decision\">작업이 많음</span><br>서버 비용은 아끼지만 테스트할 곳이 없어집니다. 개발 코드가 운영으로 가지 않게 배포 설정도 먼저 바꿔야 합니다.",
+      three:"<span class=\"decision\">위험을 공유함</span><br>서버 한 대 값으로 둘 다 운영하지만 CPU·메모리와 장애를 함께 겪습니다. 포트·도메인·DB·배포를 직접 나눠야 합니다."
     };
     buttons.forEach((button,index)=>button.addEventListener("click",()=>{
       const key=button.dataset.choice;
@@ -500,6 +368,6 @@
       if(next&&document.activeElement===button)button.setAttribute("aria-current","true");
     }));
   </script>
-  <script src="navigation.js?v=4" defer></script>
+  <script src="navigation.js?v=5" defer></script>
 </body>
 </html>

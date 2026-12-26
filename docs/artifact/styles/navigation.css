@@ -51,3 +51,23 @@ h2[tabindex="-1"]:focus{outline:none}
 /* 그림·카드 바로 아래 설명이 상자에 붙지 않게 한다. */
 body.tb-nav-ready main :is(.map,.decision,.status,.grid,.lanes,.cache-answer,.term-grid,.query-modes,.zone-grid,.page-compare,.cluster,.facts,.detail-grid,.server-deep-dive,.polyglot,.pg-sql-layers)+p{margin-top:14px}
 .deeper{margin:36px 0 0;padding-top:18px;border-top:1px solid #c9d8df}.deeper b{margin-right:8px}
+/* 더 알고 싶을 때만 여는 설명. 모든 문서가 같은 모양을 쓴다. */
+details.more{margin:10px 0;padding:0;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:10px;background:none}
+details.more>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:12px 16px;list-style:none;cursor:pointer;color:inherit;font-size:15px;font-weight:700;line-height:1.45}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"+";flex:none;font-size:18px;font-weight:500;line-height:1;opacity:.7}
+details.more[open]>summary::after{content:"−"}
+details.more>summary:hover{background:color-mix(in srgb,currentColor 5%,transparent)}
+details.more>div{padding:2px 16px 16px;min-width:0}
+details.more>div>:first-child{margin-top:4px}details.more>div>:last-child{margin-bottom:0}
+dl.plain{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);margin:12px 0}
+dl.plain>dt,dl.plain>dd{margin:0;padding:8px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+dl.plain>dt{padding-right:16px;font-weight:700}
+.plain-list{margin:14px 0;padding-left:1.2em}.plain-list li{margin:5px 0}
+@media(max-width:620px){dl.plain{grid-template-columns:minmax(0,1fr)}dl.plain>dd{padding-top:0;border-top:0}}
+/* 접는 설명과 문단이 이어질 때의 간격 */
+body.tb-nav-ready main .as-of{margin:12px 0 0;font-size:14px;opacity:.75}
+body.tb-nav-ready main details.more+:is(h2,h3){margin-top:30px}
+body.tb-nav-ready main :is(.flow,.flow-node,.card,.lane-list,.deploy-lane,.trace,.route)+:is(p,h2){margin-top:18px}
+body.tb-nav-ready main .decision{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+details.more pre{max-width:100%;overflow:auto}

@@ -27,15 +27,15 @@
 <body>
 <main class="page">
   <nav class="topbar" aria-label="문서 도구"><span class="brand">DATABASE SYSTEMS · NOSQL · 2/3</span><div class="actions"><a href="../../../../index.html">← 전체 목차</a><button id="print" type="button">PDF로 저장</button></div></nav>
-  <header class="hero"><p class="eyebrow">ZOOM 1 · REQUEST</p><h1>MongoDB 요청 처리</h1><p class="lead">1페이지에서 선택한 Document 모델이 실제 조회 요청이 되는 순간을 확대합니다. Driver가 호출을 <b>BSON Command</b>와 <b>OP_MSG</b>로 만들고, <code>mongod</code>가 검증·계획·실행하는 지점까지만 봅니다. 두 용어의 정확한 차이는 아래에서 그림으로 확인합니다.</p><p class="bridge"><b>1페이지에서 결정한 것:</b> 함께 읽을 주문 데이터를 한 Document로 표현한다. <b>2페이지의 질문:</b> 그 Document를 찾으라는 의도가 Client → Driver → <code>mongod</code>를 지나며 무엇으로 바뀌는가?</p>
+  <header class="hero"><p class="eyebrow">ZOOM 1 · REQUEST</p><h1>MongoDB 요청 처리</h1><p class="lead">Driver가 조회 호출을 <b>BSON Command</b>로 바꾸고, <code>mongod</code>가 찾을 경로를 골라 실행합니다.</p>
     <div class="map" aria-label="MongoDB 요청 처리 전체 흐름"><div class="node client"><small>01 · APPLICATION</small><b>Client</b><p>조회 의도와 Driver API 호출</p></div><div class="node driver"><small>02 · LIBRARY</small><b>MongoDB Driver</b><p>Command를 BSON으로 만들고 OP_MSG에 담음</p></div><div class="node server"><small>03 · MONGOD</small><b>Command / Query 처리</b><p>권한 확인·Index 후보 선택·실행</p></div><div class="node engine"><small>04 · NEXT BOUNDARY</small><b>WiredTiger</b><p>선택된 Record·Index 작업을 수행</p></div></div><div class="handoff"><span>Driver API 호출</span><span>BSON command message</span><span>Record / Index operation</span><span>Page / file bytes</span></div>
   </header>
 
-  <section class="section" id="trace"><div class="section-head"><div class="section-no">01 · TRACE</div><div><h2>각 단계는 무엇을 알고 무엇을 넘길까?</h2><p>단계를 선택하면 같은 요청의 표현 변화와 책임 경계만 봅니다.</p><span class="scope">MongoDB 7.0.41 · Node.js Driver 7.9.0</span></div></div>
+  <section class="section" id="trace"><div class="section-head"><div class="section-no">01 · TRACE</div><div><h2>같은 요청이 단계마다 다른 모습이 됩니다</h2><p>단계를 눌러 보세요.</p><span class="scope">MongoDB 7.0.41 · Node.js Driver 7.9.0</span></div></div>
     <div class="step-buttons" aria-label="요청 처리 단계"><button type="button" data-step="client" aria-pressed="true"><small>01</small><b>Client</b></button><button type="button" data-step="driver" aria-pressed="false"><small>02</small><b>Driver / BSON</b></button><button type="button" data-step="server" aria-pressed="false"><small>03</small><b>mongod / Query</b></button></div><article class="detail" id="detail" aria-live="polite"></article><div class="print-all" id="print-all" hidden></div>
   </section>
 
-  <section class="section" id="bson"><div class="section-head"><div class="section-no">02 · BSON</div><div><h2>객체는 Network에서 어떤 모습일까?</h2><p>BSON과 Wire protocol은 같은 말이 아닙니다. BSON은 Document 표현 형식이고, Wire protocol은 그 BSON을 담아 주고받는 message 규칙입니다.</p></div></div>
+  <section class="section" id="bson"><div class="section-head"><div class="section-no">02 · BSON</div><div><h2>네트워크에는 객체가 아니라 BSON bytes가 갑니다</h2><p>BSON은 Document를 적는 형식이고, OP_MSG는 그 BSON을 담아 보내는 메시지 형식입니다.</p></div></div>
     <div class="bson-visual"><div class="object"><small>별도 직렬화 실험 · 주문 DOCUMENT</small><pre>{ _id: 1001,
   customerId: 7,
   status: "PAID",
@@ -43,21 +43,27 @@
 10 637573746f6d65724964 ...
 
 전체 길이: 237 bytes</pre></div></div>
-    <p class="bridge"><b>구분:</b> 위 237 B는 Lab에서 <code>BSON.serialize(order)</code>로 주문 Document 전체를 직렬화한 결과입니다. 앞의 <code>find</code> 요청은 주문 전체가 아니라 Command와 Filter를 BSON으로 보냅니다.</p>
+    <details class="more"><summary>237 B는 무엇의 크기일까? BSON과 OP_MSG는 어떻게 다를까?</summary><div>
+<p class="bridge"><b>구분:</b> 위 237 B는 Lab에서 <code>BSON.serialize(order)</code>로 주문 Document 전체를 직렬화한 결과입니다. 앞의 <code>find</code> 요청은 주문 전체가 아니라 Command와 Filter를 BSON으로 보냅니다.</p>
     <p class="term-line"><b>BSON:</b> 길이와 Type 정보가 들어 있는 Binary Document 형식. <b>OP_MSG:</b> 현대 MongoDB 요청·응답의 표준 Wire message 형식. OP_MSG body section에 BSON command object가 들어갑니다.</p>
+</div></details>
   </section>
 
-  <section class="section" id="query"><div class="section-head"><div class="section-no">03 · QUERY</div><div><h2><code>mongod</code>는 요청을 어떻게 실행으로 바꿀까?</h2><p>“MongoDB frontend”는 별도 process 이름이 아니라 <code>mongod</code> 안의 network·command·query 책임을 묶어 설명한 개념 경계입니다.</p></div></div>
-    <p class="query-answer"><b>짧은 답:</b> Query Planner는 요청의 의미를 바꾸지 않고, 같은 결과를 만들 수 있는 후보 경로 중 하나를 선택합니다. 아래에서는 실제로 관찰한 주문 조회 한 건을 끝까지 따라갑니다.</p>
-    <div class="query-example" aria-label="Driver 호출이 BSON command body로 바뀌는 예시"><div class="query-input"><small>APPLICATION · DRIVER API</small><code>orders.find({ customerId: 7, status: "PAID" })</code></div><div class="query-arrow">→</div><div class="command-body"><small>DRIVER · 개념적 COMMAND BODY</small><code>{ find: "orders", filter: { customerId: 7, status: "PAID" }, $db: "architecture_lab" }</code></div></div>
+  <section class="section" id="query"><div class="section-head"><div class="section-no">03 · QUERY</div><div><h2>mongod는 후보 경로 중 하나를 골라 실행합니다</h2><p>이번 조회에서는 Index를 타는 경로가 선택됐습니다. 주문 1건을 찾는 데 Key 1개와 Document 1개만 읽었습니다.</p></div></div>
+    
+    
+    <h3 class="plan-question">가능한 경로와 선택된 경로</h3><div class="plan-choices" aria-label="Collection scan과 선택된 index scan 경로 비교"><div class="plan-choice"><small>대안 경로 · 적합한 Index가 없을 때</small><b>COLLSCAN</b><p>Collection의 Document를 차례로 읽으며 두 조건을 확인합니다. 데이터가 많아질수록 검사량이 커질 수 있습니다.</p><code>orders → 모든 Document 후보</code></div><div class="plan-versus">대신</div><div class="plan-choice selected"><small>Docker에서 확인한 Winning Plan</small><b>IXSCAN + FETCH</b><p><code>{ customerId: 1, status: 1 }</code> 복합 Index가 두 동등 조건을 함께 좁힙니다. 찾은 Record를 읽어 Document를 반환합니다.</p><code>customer_status → (7, "PAID")</code></div></div>
+    <details class="more"><summary>조회 한 건은 mongod 안에서 어떤 순서로 처리될까?</summary><div>
+<div class="query-example" aria-label="Driver 호출이 BSON command body로 바뀌는 예시"><div class="query-input"><small>APPLICATION · DRIVER API</small><code>orders.find({ customerId: 7, status: "PAID" })</code></div><div class="query-arrow">→</div><div class="command-body"><small>DRIVER · 개념적 COMMAND BODY</small><code>{ find: "orders", filter: { customerId: 7, status: "PAID" }, $db: "architecture_lab" }</code></div></div>
     <div class="query-trace"><div class="trace-node"><small>1 · COMMAND</small><b><code>find</code>와 대상을 식별</b><p><code>architecture_lab.orders</code>에서 Filter와 일치하는 Document를 찾는 요청으로 해석합니다.</p></div><div class="trace-node"><small>2 · RULES</small><b>이 요청을 실행해도 되는가?</b><p>Namespace·권한·Session을 확인합니다. 이번 요청은 읽기이므로 Document Validator 적용 대상이 아닙니다.</p></div><div class="trace-node"><small>3 · PLANNER</small><b>어떤 경로로 찾을까?</b><p>조건에 사용할 수 있는 Index 후보를 검토합니다. 적합한 Index가 없으면 Collection Scan 경로를 사용합니다.</p></div><div class="trace-node"><small>4 · EXECUTION</small><b>선택한 Plan을 실행</b><p>Index Key를 찾고 연결된 Record를 읽어 Filter를 확인한 뒤 결과 Document를 반환합니다.</p></div></div>
-    <h3 class="plan-question">가능한 경로와 이번에 선택된 경로는 어떻게 다를까?</h3><div class="plan-choices" aria-label="Collection scan과 선택된 index scan 경로 비교"><div class="plan-choice"><small>대안 경로 · 적합한 Index가 없을 때</small><b>COLLSCAN</b><p>Collection의 Document를 차례로 읽으며 두 조건을 확인합니다. 데이터가 많아질수록 검사량이 커질 수 있습니다.</p><code>orders → 모든 Document 후보</code></div><div class="plan-versus">대신</div><div class="plan-choice selected"><small>Docker에서 확인한 Winning Plan</small><b>IXSCAN + FETCH</b><p><code>{ customerId: 1, status: 1 }</code> 복합 Index가 두 동등 조건을 함께 좁힙니다. 찾은 Record를 읽어 Document를 반환합니다.</p><code>customer_status → (7, "PAID")</code></div></div>
-    <div class="chosen-route" aria-label="선택된 Index 조회 실행 경로"><div class="route-step"><small>INDEX SEEK</small><b><code>(7, "PAID")</code></b><span>복합 Index Key 범위를 찾음</span></div><div class="route-step"><small>IXSCAN</small><b>Key 1개</b><span>일치하는 Index entry 확인</span></div><div class="route-step"><small>FETCH</small><b>Document 1개</b><span>연결된 Record를 읽고 Filter 확인</span></div><div class="route-step"><small>RETURN</small><b>결과 1개</b><span>Driver 응답용 Document로 전달</span></div></div>
+</div></details><details class="more"><summary>선택된 경로는 무엇을 몇 개 읽었을까?</summary><div>
+<div class="chosen-route" aria-label="선택된 Index 조회 실행 경로"><div class="route-step"><small>INDEX SEEK</small><b><code>(7, "PAID")</code></b><span>복합 Index Key 범위를 찾음</span></div><div class="route-step"><small>IXSCAN</small><b>Key 1개</b><span>일치하는 Index entry 확인</span></div><div class="route-step"><small>FETCH</small><b>Document 1개</b><span>연결된 Record를 읽고 Filter 확인</span></div><div class="route-step"><small>RETURN</small><b>결과 1개</b><span>Driver 응답용 Document로 전달</span></div></div>
+</div></details>
     <details class="evidence"><summary>Docker 관찰값과 재현 근거 보기</summary><div><div class="observed"><div class="fact"><b>Winning Index</b><span>customer_status</span></div><div class="fact"><b>실행 통계</b><span>1 key · 1 document</span></div><div class="fact"><b>반환</b><span>1 document</span></div></div><code>db.orders.createIndex({ customerId: 1, status: 1 })<br>db.orders.find({ customerId: 7, status: "PAID" }).explain("executionStats")</code><p>MongoDB 7.0.41에서 실제 확인한 결과입니다. Command monitoring은 Driver가 Command를 시작하는 경계를 보여주며 raw packet capture를 대신하지는 않습니다. <a href="https://github.com/traceback-team/traceback-artifacts/tree/51e7bef96bf5bbdbe6373c32005047a322cb6957/labs/nosql-mongodb-architecture">Docker Lab · 고정 commit →</a></p></div></details>
     <details class="compare-detail"><summary>SQL 기반 RDBMS와 요청 경로 비교</summary><div class="compare-grid"><div><b>공통점</b><p>요청 해석 → 규칙·권한 확인 → 실행 계획 선택 → 저장 계층 호출이라는 책임은 PostgreSQL·MySQL에도 있습니다.</p></div><div><b>MongoDB의 표현</b><p>SQL 문자열 대신 BSON Command를 받고 Collection·Document·Index 용어로 계획합니다. 저장 엔진 경계도 제품별로 다릅니다.</p></div></div></details>
   </section>
 
-  <p class="bridge"><b>여기까지의 출력:</b> <code>mongod</code>가 선택한 Record·Index 작업입니다. 다음 페이지는 이 작업을 받은 WiredTiger가 RecordId, Page, Cache와 file bytes를 어떻게 연결하는지 확대합니다.</p>
+  <p class="bridge"><b>다음 문서:</b> WiredTiger가 이 작업을 받아 RecordId와 Page로 바꾸는 과정입니다.</p>
 
   <details class="sources"><summary>공식 근거</summary><ul><li><a href="https://www.mongodb.com/docs/v7.0/reference/mongodb-wire-protocol/">MongoDB Wire Protocol</a></li><li><a href="https://www.mongodb.com/docs/v7.0/core/query-plans/">MongoDB Query Plans</a></li><li><a href="https://www.mongodb.com/docs/drivers/node/current/monitoring-and-logging/monitoring/">Node.js Driver Command Monitoring</a></li></ul></details>
 </main>
@@ -75,6 +81,6 @@
   const state=new Map();addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>{state.set(d,d.open);d.open=true}));addEventListener('afterprint',()=>document.querySelectorAll('details').forEach(d=>d.open=state.get(d)));document.getElementById('print').addEventListener('click',()=>print());render('client')
 })();
 </script>
-<script src="../../../../navigation.js?v=4" defer></script>
+<script src="../../../../navigation.js?v=5" defer></script>
 </body>
 </html>

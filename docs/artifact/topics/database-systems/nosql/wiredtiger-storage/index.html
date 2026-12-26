@@ -31,46 +31,50 @@
   <nav class="topbar" aria-label="문서 도구"><span class="brand">DATABASE SYSTEMS · NOSQL · 3/3</span><div class="actions"><a href="../../../../index.html">← 전체 목차</a><button id="print" type="button">PDF로 저장</button></div></nav>
   <header class="hero">
     <p class="eyebrow">ZOOM 2 · STORAGE</p><h1>WiredTiger 저장 내부</h1>
-    <p class="lead">MongoDB가 해석한 Document는 저장 엔진에서 Record와 Page가 됩니다. 이 페이지는 <strong>업무 의미가 bytes로 바뀌고, 다시 안전하게 복구되는 경계</strong>만 따라갑니다.</p>
+    <p class="lead">MongoDB의 Document는 저장 엔진 안에서 <strong>Record와 Page</strong>가 됩니다.</p>
     <div class="overview" aria-label="MongoDB 요청에서 저장까지의 전체 흐름"><div><small>APPLICATION</small><b>Document·Field</b></div><div><small>MONGOD</small><b>Query·Index 작업</b></div><div class="focus"><small>WIREDTIGER</small><b>Record·B-tree Page</b></div><div><small>OS / DISK</small><b>File Block·Journal</b></div></div>
   </header>
 
   <section class="section" id="boundary">
-    <div class="section-head"><div class="section-no">01 · BOUNDARY</div><div><h2>논리 구조와 물리 구조는 어디서 갈라질까?</h2><p class="answer"><strong>mongod는 Document의 의미를 해석하고, WiredTiger는 그 결과를 key와 bytes로 저장합니다.</strong> 저장 엔진은 주문·배송지 같은 업무 의미를 모르지만 B-tree, Page, timestamp와 압축은 압니다.</p></div></div>
+    <div class="section-head"><div class="section-no">01 · BOUNDARY</div><div><h2>mongod는 의미를, WiredTiger는 bytes를 다룹니다</h2><p class="answer">저장 엔진은 주문·배송지가 무엇인지 모릅니다. key와 bytes만 저장합니다.</p></div></div>
     <div class="boundary"><article class="plane logical"><small>LOGICAL · MONGOD</small><h3>애플리케이션이 보는 구조</h3><ol><li><b>Database</b><span>architecture_lab</span></li><li><b>Collection</b><span>orders</span></li><li><b>Document</b><span>_id: 1001</span></li><li><b>Field</b><span>status: PAID</span></li></ol></article><div class="convert">Record 작업<br>→</div><article class="plane physical"><small>PHYSICAL · WIREDTIGER / OS</small><h3>저장 엔진이 보는 구조</h3><ol><li><b>Table</b><span>Record Store</span></li><li><b>Record</b><span>key + BSON</span></li><li><b>Page</b><span>B-tree node</span></li><li><b>Block</b><span>.wt file bytes</span></li></ol></article></div>
-    <p class="keyline"><b>핵심:</b> 논리 구조는 “무엇인가”를, 물리 구조는 “어디에 어떤 bytes로 둘 것인가”를 책임집니다.</p>
+    
   </section>
 
   <section class="section" id="page">
-    <div class="section-head"><div class="section-no">02 · UNITS</div><div><h2>Record, Page, Block은 무엇이 다를까?</h2><p class="answer"><strong>Record는 한 건, Page는 여러 Record를 관리하는 엔진 단위, Block은 파일·장치 계층의 저장 단위입니다.</strong> 같은 “Block”이라도 계층이 다르면 크기와 역할이 다릅니다.</p></div></div>
+    <div class="section-head"><div class="section-no">02 · UNITS</div><div><h2>Record는 한 건, Page는 여러 건을 묶은 단위입니다</h2><p class="answer">Block은 그 아래 파일·장치가 쓰는 단위입니다.</p></div></div>
     <table class="unit-table"><thead><tr><th>용어</th><th>의미</th><th>크기 결정</th></tr></thead><tbody><tr><td>Record</td><td>저장 엔진이 한 건으로 다루는 key/value</td><td>데이터에 따라 달라짐</td></tr><tr><td>Page</td><td>여러 Record·Index entry를 묶어 탐색·캐시하는 단위</td><td>스토리지 엔진의 형식과 설정</td></tr><tr><td>Block</td><td>파일시스템·저장장치가 공간과 I/O를 관리하는 단위</td><td>해당 계층의 설정과 장치</td></tr></tbody></table>
-    <div class="io-line" aria-label="논리적 byte 접근과 물리적 block I/O"><div><small>WIREDTIGER</small><b>Record / Page</b></div><div><small>FILE</small><b>offset + length</b></div><div><small>OS / FILESYSTEM</small><b>Page cache / Block</b></div><div><small>SSD / HDD</small><b>Block I/O</b></div></div>
+    <details class="more"><summary>디스크까지는 어떤 단위로 내려갈까?</summary><div>
+<div class="io-line" aria-label="논리적 byte 접근과 물리적 block I/O"><div><small>WIREDTIGER</small><b>Record / Page</b></div><div><small>FILE</small><b>offset + length</b></div><div><small>OS / FILESYSTEM</small><b>Page cache / Block</b></div><div><small>SSD / HDD</small><b>Block I/O</b></div></div>
     <p class="note"><strong>Random Access</strong>는 파일 전체를 순서대로 읽지 않고 원하는 byte 범위를 지정한다는 뜻입니다. 저장장치가 한 byte씩 읽는다는 뜻은 아닙니다.</p>
+</div></details>
     <details><summary>참고 · 계층별 크기와 다른 DBMS의 Page 비교</summary><div><p>파일 크기는 계속 변하고, OS Page·Filesystem Block·Device Block은 각각 Kernel·Filesystem·장치가 정합니다. 4KB가 흔해도 보편적인 고정값은 아닙니다.</p><div class="page-compare"><div><b>PostgreSQL 18</b><span>고정 Page · 보통 8KB</span></div><div><b>InnoDB 8.4</b><span>고정 Page · 기본 16KB</span></div><div><b>MMAPv1</b><span>Extent 안의 가변 Record 슬롯</span></div><div><b>WiredTiger 7.0.41</b><span>최대값 기반 Page · 압축 Block은 가변</span></div></div><p>Lab에서 WiredTiger의 최대 설정은 internal 4KB·leaf 32KB였습니다. 이는 모든 디스크 Block이 그 크기라는 뜻이 아닙니다.</p></div></details>
   </section>
 
   <section class="section" id="index-address">
-    <div class="section-head"><div class="section-no">03 · INDEX</div><div><h2>인덱스는 Document를 어떻게 찾아갈까?</h2><p class="answer"><strong>MMAPv1은 파일 위치인 DiskLoc을, WiredTiger는 Record Store의 논리 식별자인 RecordId를 저장합니다.</strong> 그래서 일반 Collection의 <code>_id</code> 조회는 Index B-tree와 Record Store B-tree를 차례로 탐색합니다.</p><span class="scope">동일한 예시 · _id: 1001</span></div></div>
+    <div class="section-head"><div class="section-no">03 · INDEX</div><div><h2>인덱스에는 디스크 위치가 아니라 RecordId가 있습니다</h2><p class="answer">그래서 <code>_id</code> 조회는 Index B-tree와 Record Store B-tree를 차례로 탐색합니다. 옛 엔진 MMAPv1은 파일 위치(DiskLoc)를 직접 저장했습니다.</p><span class="scope">동일한 예시 · _id: 1001</span></div></div>
     <div class="lookup-grid"><article class="lookup-case"><h3>MMAPv1 · 물리 위치 참조</h3><p>DiskLoc = 32-bit 파일 번호 + 32-bit byte offset</p><div class="path"><div><b>_id: 1001</b>Query</div><i>→</i><div><b>Index B-tree</b>_id 순서</div><i>→</i><div class="hit-old"><b>DiskLoc</b>file 2 · 4096</div></div><div class="file-strip" aria-label="파일 offset과 Record 길이"><div class="before">file 시작<br>0…4095 B</div><div class="header"><b>Record header</b>할당 길이</div><div class="doc"><b>BSON</b>첫 4B = 문서 길이</div></div></article><article class="lookup-case"><h3>WiredTiger · 논리 식별자 참조</h3><p>일반 Collection의 별도 <code>_id</code> Index 기준</p><div class="path"><div><b>_id: 1001</b>Query</div><i>→</i><div><b>Index B-tree</b>_id 순서</div><i>→</i><div class="hit-new"><b>RecordId</b>42</div></div><div class="second-hop"><b>두 번째 탐색:</b> Record Store B-tree에서 <code>RecordId 42 → BSON Document</code></div></article></div>
     <table class="compare-table move-table"><thead><tr><th>위치가 바뀌면</th><th>MMAPv1</th><th>WiredTiger</th></tr></thead><tbody><tr><td>Document bytes 이동</td><td>DiskLoc이 바뀌어 해당 인덱스 참조를 갱신</td><td>Page·Block이 바뀌어도 RecordId는 유지</td></tr></tbody></table>
-    <p class="note"><strong>인덱스 B-tree 자체는 디스크에 지속됩니다.</strong> WiredTiger가 저장하지 않는 것은 현재 SSD의 절대 주소이며, 자주 쓰는 Index Page만 Cache에 올립니다.</p>
+    <details class="more"><summary>그럼 인덱스는 디스크에 없는 걸까?</summary><div>
+<p class="note"><strong>인덱스 B-tree 자체는 디스크에 지속됩니다.</strong> WiredTiger가 저장하지 않는 것은 현재 SSD의 절대 주소이며, 자주 쓰는 Index Page만 Cache에 올립니다.</p>
+</div></details>
     <details><summary>예외 · Clustered Collection과 정확한 크기 해석</summary><div><div class="cluster"><div><b>일반 Collection</b><span>_id Index → RecordId → Record Store</span></div><div class="arrow">→</div><div><b>Clustered Collection · MongoDB 5.3+</b><span>Record Store가 _id 순서이므로 _id → Document</span></div></div><p>따라서 “두 B-tree 탐색”은 일반 Collection 기준입니다. MMAPv1에서는 offset이 data file 시작을 기준으로 하며 Record header의 할당 길이와 BSON 첫 4 bytes의 실제 문서 길이를 구분합니다.</p></div></details>
   </section>
 
   <section class="section" id="why-wiredtiger">
-    <div class="section-head"><div class="section-no">04 · WHY</div><div><h2>왜 MMAPv1에서 WiredTiger로 전환했을까?</h2><p class="answer"><strong>목표는 물리 위치 변화의 부담을 줄이고, 동시성·캐시·압축을 저장 엔진이 더 정교하게 관리하는 것이었습니다.</strong> MMAPv1은 MongoDB 4.2에서 제거된 역사적 엔진입니다.</p></div></div>
+    <div class="section-head"><div class="section-no">04 · WHY</div><div><h2>Document가 옮겨져도 인덱스를 덜 고치려고 바꿨습니다</h2><p class="answer">동시성, Cache, 압축도 저장 엔진이 직접 관리하게 됐습니다. MMAPv1은 MongoDB 4.2에서 제거됐습니다.</p></div></div>
     <table class="shift-summary"><thead><tr><th>문제 축</th><th>MMAPv1</th><th></th><th>WiredTiger</th><th>얻는 것</th></tr></thead><tbody><tr><td>Record 이동</td><td>DiskLoc 참조 갱신</td><td class="arrow">→</td><td>RecordId + B-tree Page 재구성</td><td>논리 식별자 유지</td></tr><tr><td>동시성</td><td>상대적으로 거친 잠금</td><td class="arrow">→</td><td>Document 수준 동시성 + MVCC</td><td>병행 쓰기와 snapshot 읽기</td></tr><tr><td>메모리·공간</td><td>OS mmap 중심·비압축 BSON</td><td class="arrow">→</td><td>자체 Cache + Page 압축</td><td>Cache 제어와 공간 절약</td></tr></tbody></table>
     <details><summary>정확성 참고 · “파일 중간 수정 시 뒤 offset이 모두 바뀐다”는 설명</summary><div><p>MMAPv1은 text file처럼 중간에 bytes를 삽입해 뒤 데이터를 전부 밀지 않습니다. 커진 Document를 다른 Record 슬롯으로 옮기고, <strong>그 Document를 가리키는</strong> DiskLoc 참조를 바꿉니다. 실제 비용은 이동·fragmentation·pointer 유지입니다.</p></div></details>
   </section>
 
   <section class="section" id="mechanisms">
-    <div class="section-head"><div class="section-no">05 · SAFETY</div><div><h2>Transaction, Journal, Oplog은 각각 무엇을 지킬까?</h2><p class="answer"><strong>Transaction은 변경의 원자성을, Journal은 같은 Node의 Crash 복구를, Oplog은 replica set의 논리 변경 전달을 담당합니다.</strong> 셋은 서로 협력하지만 같은 기록이 아닙니다.</p></div></div>
+    <div class="section-head"><div class="section-no">05 · SAFETY</div><div><h2>Transaction, Journal, Oplog은 지키는 것이 다릅니다</h2><p class="answer">이름이 비슷해 보여도 같은 기록이 아닙니다.</p></div></div>
     <div class="recovery-flow" aria-label="Transaction Journal Oplog 역할 비교"><article><small>ATOMICITY</small><h3>Transaction</h3><p>여러 Document 변경을 <strong>모두 Commit하거나 모두 취소</strong>하는 실행 경계입니다.</p></article><article><small>DURABILITY / RECOVERY</small><h3>WiredTiger Journal</h3><p>선택된 WiredTiger Table의 변경을 보호해 <strong>같은 Node의 Crash 복구</strong>에 사용합니다.</p></article><article><small>REPLICATION</small><h3>Replication Oplog</h3><p>논리 변경을 순서대로 기록해 <strong>다른 member가 재생</strong>하게 합니다.</p></article></div>
     <details><summary>참고 · replica set에서 Journal과 Oplog이 함께 복구하는 방식</summary><div><p>MongoDB 7 replica set에서는 Oplog 자체가 Journal로 보호됩니다. Node는 stable checkpoint를 기준으로 시작하고 필요한 Oplog 변경을 전진 적용할 수 있습니다. 따라서 Journal을 “복제 로그”, Oplog을 “WAL 파일”로 바꾸어 부르면 안 됩니다.</p></div></details>
   </section>
 
   <section class="section" id="evidence">
-    <div class="section-head"><div class="section-no">06 · EVIDENCE</div><div><h2>이 구조는 어디까지 실제로 확인했을까?</h2><p class="answer"><strong>MongoDB 7.0.41 Docker 환경에서 Query plan, transaction, WiredTiger 설정과 실제 파일을 확인했습니다.</strong> 버전과 재현 범위를 넘어서는 동작은 이 관찰의 결론에 포함하지 않습니다.</p></div></div>
+    <div class="section-head"><div class="section-no">06 · EVIDENCE</div><div><h2>MongoDB 7.0.41에서 직접 확인했습니다</h2><p class="answer">다른 버전의 동작까지 확인한 것은 아닙니다.</p></div></div>
     <div class="evidence"><p>BSON 직렬화 · Index 선택 · Multi-document transaction · Collection/Index <code>.wt</code> · Journal 존재</p><span>MongoDB 7.0.41 · Driver 7.9.0<br>2026-11-18 관찰</span></div>
     <details><summary>Docker 관찰 수치·재현 코드·MongoDB 8 실행 제한</summary><div><div class="facts"><div><b>BSON / Query</b><span>237 bytes · 1 key · 1 document</span></div><div><b>Transaction / Engine</b><span>2 updates commit · WiredTiger btree</span></div><div><b>Files / Page 설정</b><span>collection·index .wt · internal 4KB · leaf 32KB 최대</span></div></div><p>단일 Node replica set 학습 환경이며 고가용성·인증·sharding 성능은 검증하지 않았습니다. MongoDB 8.0.30/8.0.38은 당시 Docker Desktop LinuxKit kernel이 알려진 비호환 범위에 들어 실행 결과로 사용하지 않았습니다. <a href="https://github.com/traceback-team/traceback-artifacts/tree/51e7bef96bf5bbdbe6373c32005047a322cb6957/labs/nosql-mongodb-architecture">재현 Docker Lab · commit 51e7bef</a></p></div></details>
   </section>
@@ -79,6 +83,6 @@
   <details class="sources"><summary>공식 근거</summary><ul><li><a href="https://github.com/mongodb/mongo/blob/r3.2.22/src/mongo/db/storage/mmap_v1/diskloc.h">MongoDB 3.2.22 · MMAPv1 DiskLoc</a></li><li><a href="https://github.com/mongodb/mongo/blob/r3.2.22/src/mongo/db/storage/mmap_v1/record.h">MongoDB 3.2.22 · MMAPv1 Record header</a></li><li><a href="https://github.com/mongodb/mongo/blob/r7.0.41/src/mongo/db/storage/README.md">MongoDB 7.0.41 · RecordId와 Record Store</a></li><li><a href="https://www.mongodb.com/docs/v7.0/core/clustered-collections/">MongoDB 7.0 · Clustered Collection</a></li><li><a href="https://www.mongodb.com/docs/v7.0/core/wiredtiger/">MongoDB 7.0 · WiredTiger Cache·Concurrency·Compression</a></li><li><a href="https://www.mongodb.com/docs/manual/tutorial/change-standalone-wiredtiger/">MongoDB · MMAPv1 제거와 WiredTiger 전환</a></li><li><a href="https://source.wiredtiger.com/3.2.0/tune_page_size_and_comp.html">WiredTiger · Page 크기와 Compression</a></li><li><a href="https://www.postgresql.org/docs/18/storage-page-layout.html">PostgreSQL 18 · 고정 Page</a></li><li><a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_page_size">MySQL 8.4 · InnoDB Page 크기</a></li><li><a href="https://www.mongodb.com/docs/v7.0/core/journaling/">MongoDB 7.0 · Journaling</a></li><li><a href="https://www.mongodb.com/docs/v7.0/core/transactions/">MongoDB 7.0 · Transactions</a></li></ul></details>
 </main>
 <script>(()=>{const state=new Map();addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>{state.set(d,d.open);d.open=true}));addEventListener('afterprint',()=>document.querySelectorAll('details').forEach(d=>d.open=state.get(d)));document.getElementById('print').addEventListener('click',()=>print())})();</script>
-<script src="../../../../navigation.js?v=4" defer></script>
+<script src="../../../../navigation.js?v=5" defer></script>
 </body>
 </html>

@@ -68,6 +68,16 @@ future domains without reducing the explanation to a table or a prose-only page.
 
 ## Information density and progressive disclosure
 
+- Lead with the answer. The page lead and every main `h2` state the conclusion
+  ("화면은 Vercel에서 끝나고, API만 EC2까지 갑니다"), not the topic or a table of
+  contents.
+- Under each `h2`, keep one or two sentences and one figure or table visible.
+  Put everything else in `<details class="more">` with a question a reader
+  would ask as its summary. Styles live in `styles/navigation.css`.
+- Before folding text, decide whether it is needed at all. Delete repetition,
+  page-introduction sentences, and captions that restate the figure.
+- State a caveat or observation date once, where the claim is made.
+
 - Keep one primary end-to-end flow visible. Do not repeat the same full flow as
   a definition grid, a second lane, and a step rail. If another view does not add
   a distinct relationship, remove it and let the primary flow control the detail.

@@ -13,51 +13,43 @@
   <main>
     <div class="top"><a class="back" href="index.html">← TRACEBACK 학습 목차</a><span class="tag">문서 프로젝트 운영 · AWS 01–04와 별도</span></div>
     <header>
-      <p class="eyebrow">TRACEBACK · artifact operations</p>
       <h1>의견 저장 기능,<br>만들고 종료한 기록</h1>
-      <p class="lede">iPad로 문서를 읽다가 의견을 남기고, 나중에 Claude Code에서 수정할지 정하려고 만든 기능입니다. 정적 사이트에 저장 기능을 붙일 때 어떤 서버와 권한이 필요했는지 돌아볼 때 읽습니다.</p>
-      <p class="cost"><strong>2026-12-26 종료:</strong> 의견 저장 기능은 더 이상 쓰지 않습니다. Cloudflare Worker를 삭제하고 문서의 의견 버튼과 Worker 코드를 제거했습니다. 문서는 계속 GitHub Pages로 게시합니다. 아래는 운영 당시의 구성 기록입니다.</p>
-      <div class="status-line" aria-label="운영 당시 구성 핵심">
-        <span>공개 읽기 · GitHub Pages</span><span>공개 의견 · 같은 GitHub 저장소</span><span>저장 권한 · oscar2272만</span><span>수정 결정 · Claude Code에서 수동</span>
-      </div>
+      <p class="lede"><b>2026-12-26에 종료했습니다.</b> iPad로 문서를 읽다가 의견을 남기던 기능입니다. 문서는 계속 GitHub Pages로 봅니다.</p>
     </header>
-
-    <section class="section" aria-labelledby="flow-title">
-      <p class="eyebrow">먼저 전체 경로</p>
-      <h2 id="flow-title">일반적으로 이 다섯 경계가 필요합니다</h2>
-      <p class="section-intro">화살표는 데이터 또는 작업이 다음 주체로 넘어간다는 뜻입니다. 의견을 누구나 읽을 수 있어도, 저장 권한은 서버가 판단해야 합니다.</p>
-      <div class="flow" role="img" aria-label="공개 문서 호스트에서 의견 서버로, 같은 공개 저장소의 의견 파일로, 사용자가 시작한 Claude Code 세션으로, 검토한 PR과 공개 게시로 이어지는 경로">
-        <div class="flow-node"><small>Public · host</small><strong>① 누구나 문서 읽기</strong><p>정적 HTML은 로그인 없이 열린다. 링크에 문서 URL과 게시 revision을 실어 보낸다.</p></div>
-        <div class="flow-node"><small>Auth · server</small><strong>② 작성자 확인</strong><p>서버가 GitHub 계정 ID와 세션·CSRF를 검사한다. 방문자에게는 저장 권한이 없다.</p></div>
-        <div class="flow-node private"><small>Public · storage</small><strong>③ 의견만 보관</strong><p>같은 공개 저장소의 feedback/에 JSON을 기록한다. 원본 HTML은 바뀌지 않는다.</p></div>
-        <div class="flow-node action"><small>Manual · agent</small><strong>④ 수정 여부 결정</strong><p>소유자가 Claude Code 세션을 따로 시작해 의견 파일을 읽고 수정 방향을 정한다.</p></div>
-        <div class="flow-node"><small>Review · publish</small><strong>⑤ PR 검토 뒤 게시</strong><p>문서 변경 PR을 검토하고 병합하면 공개 Pages가 새 HTML을 배포한다.</p></div>
-      </div>
-      <p class="flow-note">TRACEBACK 대응: GitHub Pages → Cloudflare Worker → <code>traceback-team/traceback-artifacts/feedback/</code> → 문서 저장소를 연 Claude Code 세션 → 문서 PR과 Pages. 의견 저장은 Claude Code 실행 요청이 아닙니다.</p>
-      <div class="boundary">
-        <div><strong>방문자 경로</strong><p>Pages의 HTML은 읽을 수 있습니다. Worker는 로그인하지 않은 저장 요청에 HTTP 401을 반환합니다.</p></div>
-        <div><strong>소유자 경로</strong><p>GitHub ID <code>88140361</code>로 로그인한 세션만 저장할 수 있습니다. 다른 ID는 로그인 콜백에서 HTTP 403을 받습니다.</p></div>
+    <section class="section">
+      <h2 id="flow-title">읽기는 누구나, 저장은 소유자만 했습니다</h2>
+      <div class="flow">
+        <div class="flow-node"><strong>① 문서 읽기</strong><p>GitHub Pages. 로그인 없음</p></div>
+        <div class="flow-node"><strong>② 작성자 확인</strong><p>Cloudflare Worker가 GitHub 계정 검사</p></div>
+        <div class="flow-node private"><strong>③ 의견 저장</strong><p>같은 저장소에 JSON 파일로</p></div>
+        <div class="flow-node action"><strong>④ 수정 결정</strong><p>사람이 Claude Code에 직접 요청</p></div>
+        <div class="flow-node"><strong>⑤ 게시</strong><p>PR 검토 뒤 Pages 배포</p></div>
       </div>
     </section>
-
-    <section class="section" aria-labelledby="decisions-title">
-      <p class="eyebrow">도구를 고른 이유</p>
-      <h2 id="decisions-title">각 층의 선택은 서로 독립적입니다</h2>
-      <p class="section-intro">공개 문서, 계정 인증, 공개 의견 저장, Claude Code 세션은 서로 다른 단계입니다. 아래 선택을 바꾸면 어느 경계가 달라지는지 먼저 봅니다.</p>
-      <div class="decision-grid">
-        <article class="decision"><span class="choice">공개 문서 · GitHub Pages</span><h3>이미 쓰는 URL과 PR 검토를 유지</h3><p>정적 문서 배포는 Pages가 맡습니다. HTML 변경 PR에서 CodeRabbit 검토를 받을 수 있고, iPad에는 로컬 clone이 필요하지 않습니다.</p><p class="alt"><strong>대안:</strong> 전체 웹앱 서버는 한 곳에서 UI와 API를 제공하지만 호스팅·운영 부담이 커집니다. Pages만으로는 서버 측 소유자 검사와 저장 API를 만들 수 없습니다.</p></article>
-        <article class="decision"><span class="choice">의견 저장 · 같은 공개 GitHub 저장소</span><h3>JSON 파일이 곧 Claude Code의 입력</h3><p>의견마다 <code>feedback/ID.json</code> 파일 하나를 커밋합니다. 문서 저장소를 연 세션이면 DB 조회용 MCP나 별도 의견 저장소 없이 파일을 읽을 수 있습니다.</p><p class="alt"><strong>대안:</strong> 별도 비공개 저장소는 의견의 비공개성이 필요할 때 적합하지만 추가 접근 설정이 필요합니다. Issues는 토론에 편리하지만 파일처럼 읽으려면 별도 조회 과정이 필요합니다.</p></article>
-        <article class="decision"><span class="choice">인증·쓰기 · GitHub App + Worker</span><h3>권한 검사는 브라우저 밖에서</h3><p>GitHub OAuth는 사용자 신원 확인, App 설치 토큰은 공개 저장소 쓰기에 사용합니다. 키는 Worker 비밀값에만 둡니다.</p><p class="alt"><strong>대안:</strong> 브라우저에 PAT나 API 키를 넣으면 공개 JS를 읽는 누구나 키를 가져갈 수 있습니다. 서버 없는 개인 프롬프트 생성은 의견을 저장하지 못합니다.</p></article>
-        <article class="decision"><span class="choice">수정 · 수동 Claude Code 세션</span><h3>저장과 수정은 별도 결정</h3><p>의견 파일이 생겨도 세션은 시작되지 않습니다. 소유자가 의견 ID를 지정해 Claude에게 읽기 또는 수정 요청을 따로 보냅니다.</p><p class="alt"><strong>대안:</strong> 자동 실행 파이프라인은 편하지만 실행 권한 경계와 비용을 따로 설계해야 합니다. 이 구성에는 자동 실행이 없습니다.</p></article>
-      </div>
-      <p class="cost"><strong>추가 요금 경계 · 2026-10-08:</strong> 공개 문서와 의견 파일은 <a href="https://docs.github.com/en/pages/quickstart">GitHub Free의 Pages</a>와 기존 공개 저장소를 사용합니다. Worker는 <a href="https://developers.cloudflare.com/workers/platform/pricing/">Cloudflare 무료 요청 한도</a> 안에서 사용합니다. 웹의 Claude Code는 <a href="https://code.claude.com/docs/en/claude-code-on-the-web">Claude 플랜의 사용 한도</a>에 포함되며(2026-12-26 문서 확인), Worker는 모델 API를 호출하지 않습니다. 각 서비스의 한도와 남은 사용량은 다시 설정할 때 확인하세요.</p>
+    <section class="section">
+      <h2 id="decisions-title">정적 사이트에 저장 기능을 붙이려면 서버가 필요합니다</h2>
+      <p>브라우저 코드는 누구나 볼 수 있습니다. 그래서 저장 권한 검사와 비밀 키를 서버에 두었습니다.</p>
+      <details class="more"><summary>왜 이 도구들을 골랐나요?</summary><div>
+<dl class="plain">
+        <dt>GitHub Pages</dt><dd>이미 쓰던 주소와 PR 검토를 유지. 대안은 웹앱 서버지만 운영 부담이 큽니다.</dd>
+        <dt>같은 저장소의 JSON</dt><dd>Claude Code가 바로 읽을 수 있음. 비공개가 필요하면 별도 저장소가 맞습니다.</dd>
+        <dt>Worker + GitHub App</dt><dd>키를 브라우저에 두지 않기 위해. 무료 한도 안에서 썼습니다.</dd>
+        <dt>수동 수정</dt><dd>저장만으로 작업이 실행되지 않게 하기 위해. 자동 실행은 권한과 비용 설계가 더 필요합니다.</dd>
+      </dl>
+</div></details>
     </section>
-
-    <section class="section" aria-labelledby="timeline-title">
-      <p class="eyebrow">실제 설정을 다시 따라가기</p>
-      <h2 id="timeline-title">처음부터 한 번 더 설정한다면</h2>
-      <p class="section-intro">화면은 2026년 10월 8일 확인한 설정을 바탕으로 다시 그렸습니다. 인증정보와 개인 화면 캡처는 공개 문서에 포함하지 않았습니다. 왼쪽 단계를 누르면 해당 위치가 강조됩니다.</p>
-      <div class="chronicle">
+    <section class="section">
+      <h2 id="state-title">저장까지는 확인했고, 두 가지는 확인하지 못했습니다</h2>
+      <ul class="plain-list">
+        <li><b>확인됨:</b> 소유자 로그인과 실제 저장, 로그인하지 않은 저장 거부(401), iPad 폭 화면</li>
+        <li><b>테스트만 함:</b> 다른 계정의 저장 거부(403). 실제 다른 계정으로는 해 보지 않음</li>
+        <li><b>확인하지 못함:</b> 웹의 Claude Code에서 저장된 의견 읽기</li>
+      </ul>
+    </section>
+    <section class="section">
+      <h2 id="timeline-title">다시 만들 때만 필요한 기록</h2>
+      <details class="more"><summary>설정 과정 8단계와 코드 · 2026-10-08</summary><div>
+<div class="chronicle">
         <nav class="step-nav" aria-label="설정 단계">
           <button type="button" data-step="s1" aria-pressed="true">01 · 문서와 PR</button>
           <button type="button" data-step="s2" aria-pressed="false">02 · 같은 저장소</button>
@@ -212,32 +204,16 @@ if origin:
           </article>
         </div>
       </div>
-    </section>
-
-    <section class="section" aria-labelledby="state-title">
-      <p class="eyebrow">2026-10-08 확인 상태</p>
-      <h2 id="state-title">무엇이 실제로 확인됐나</h2>
-      <div class="state-grid">
-        <div class="state ok"><span class="pill">실제 저장 확인</span><h3>Worker와 공개 의견</h3><p>조직 App 설치 뒤 Worker를 배포했고, 소유자 로그인으로 <code>feedback/420fb0e8-4448-4c3e-a70d-d674fef43d1b.json</code> 쓰기를 확인했습니다. 익명 저장은 실서버 401입니다.</p></div>
-        <div class="state partial"><span class="pill gold">코드·테스트 확인</span><h3>다른 사용자 거부</h3><p>다른 GitHub ID 로그인 403과 저장 거부를 자동 테스트했습니다. 실제 다른 계정으로 로그인하는 검사는 수행하지 않았습니다.</p></div>
-        <div class="state ok"><span class="pill">실배포 확인</span><h3>Pages와 iPad 경로</h3><p>첫 배포 SHA <code>a8556579e4eb</code>에서 의견 버튼과 <code>#auth</code> 절 전달을 확인했습니다. 단일 저장소 전환 뒤 새 공개 안내 양식과 저장 완료 화면을 834px 폭에서 확인했습니다.</p></div>
-        <div class="state pending"><span class="pill gray">종료</span><h3>Claude Code 전환</h3><p>요청문과 링크는 자동 테스트까지만 확인했습니다. 웹 세션에서 실제 의견을 읽는 검사는 하지 않은 채 2026-12-26에 기능을 종료했습니다.</p></div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="failure-title">
-      <p class="eyebrow">문제가 생기면</p>
-      <h2 id="failure-title">멈춘 지점에서 되돌아가기</h2>
-      <div class="failure">
+</div></details><details class="more" id="failure-title"><summary>문제가 생겼을 때 확인한 곳</summary><div>
+<div class="failure">
         <details><summary>Pages에 의견 버튼이 없다</summary><p><code>FEEDBACK_WORKER_ORIGIN</code> 변수, Pages workflow 성공, 공개 <code>site-config.json</code>의 revision과 origin을 순서대로 확인합니다. HTML은 계속 읽을 수 있습니다.</p></details>
         <details><summary>GitHub 로그인 뒤 양식이 안 열린다</summary><p>GitHub App callback이 Worker origin의 <code>/oauth/callback</code>과 정확히 같은지, client secret이 Worker secret에 있는지 확인합니다. 브라우저 URL에 secret을 넣지 않습니다.</p></details>
         <details><summary>의견 저장에 실패한다</summary><p>App 설치 대상이 <code>traceback-team/traceback-artifacts</code> 한 곳인지, 조직의 설치 ID와 private key가 Worker secret에 있는지 확인합니다. Worker 오류를 보고 GitHub 토큰 발급 실패와 파일 쓰기 실패를 구분합니다.</p></details>
         <details><summary>Claude Code에서 의견 파일이 안 보인다</summary><p>세션이 <code>traceback-team/traceback-artifacts</code>를 열었는지 확인합니다. 의견 파일은 <code>main</code>에 저장됐으므로 다른 브랜치에서는 보이지 않습니다. 로컬에서는 <code>main</code>을 최신으로 받고, 웹에서는 새 세션을 시작했습니다.</p></details>
       </div>
-    </section>
+</div></details><details class="more" id="refs"><summary>근거와 코드 위치</summary><div>
 
-    <section class="refs" aria-labelledby="refs-title">
-      <h2 id="refs-title">근거와 다시 열 위치</h2>
+      <span id="refs-title"></span>
       <p>처음 게시한 코드 링크는 <code>55287f3374e9752c4ac9b3171feb7e6c95cba137</code>, 단일 저장소 설정 링크는 <code>c1802be4fd12fb5840e5f776aa1ae4c759aa24aa</code>에 고정했습니다. 콘솔 설정은 2026년 10월 8일 관찰값이므로 나중에 바뀔 수 있습니다.</p>
       <ul>
         <li><a href="https://github.com/traceback-team/traceback-artifacts/pull/1">문서·Worker 구현 PR</a> · CodeRabbit 검토 및 병합 상태</li>
@@ -250,6 +226,8 @@ if origin:
         <li><a href="https://code.claude.com/docs/en/claude-code-on-the-web">웹의 Claude Code 안내</a> · 시작 위치, GitHub 연결과 사용 한도</li>
         <li><a href="https://code.claude.com/docs/en/skills">Claude Code 스킬 안내</a> · <code>.claude/skills/</code>의 위치와 호출</li>
       </ul>
+    
+</div></details>
     </section>
   </main>
   <script>
@@ -275,6 +253,6 @@ if origin:
       print.addEventListener("click", function () { window.print(); });
     }());
   </script>
-  <script src="navigation.js?v=4" defer></script>
+  <script src="navigation.js?v=5" defer></script>
 </body>
 </html>

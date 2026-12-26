@@ -46,30 +46,23 @@
   <header class="topbar"><div class="brand">DATABASE SYSTEMS / STORAGE ENGINE</div><div><a href="../../../../index.html">전체 목차</a><a href="../../storage/foundations/index.html">저장 구조 기초</a><a href="../types-and-internals/index.html">PostgreSQL·InnoDB 내부</a><button type="button" class="print" id="print">PDF 저장</button></div></header>
 
   <section class="hero" aria-labelledby="page-title">
-    <div><p class="eyebrow">Database Engine이란 무엇인가?</p><h1 id="page-title">엔진은 어디에서<br>무엇을 할까?</h1><p class="lead">먼저 Database Engine이라는 넓은 용어와 공통 계층 지도를 봅니다. 그다음 PostgreSQL·MySQL/InnoDB·SQLite·RocksDB가 각각 DBMS인지 Engine인지, 어떤 형태로 결합되는지 구분합니다.</p></div>
+    <div><p class="eyebrow">Database Engine이란 무엇인가?</p><h1 id="page-title">엔진은 어디에서<br>무엇을 할까?</h1><p class="lead"><b>Storage Engine</b>은 데이터를 찾고, 바꾸고, 저장하는 부분입니다. SQL을 해석하는 일은 그 위의 DBMS 계층이 맡습니다.</p></div>
     <div class="example"><span class="example-label">페이지 전체에서 사용할 하나의 예제</span><div class="sql-line"><span class="verb">UPDATE</span> <span class="target">accounts</span><br>SET balance = balance - 100<br>WHERE id = 7;</div><p><b>뜻:</b> accounts 테이블에서 id가 7인 한 기록을 찾아 balance를 100 줄입니다.</p></div>
   </section>
 
-  <p class="scope"><b>학습 범위</b> · 특정 TRACEBACK 배포 상태가 아닌 일반 개념입니다. 먼저 넓은 Database Engine 용어와 공통 저장 계층을 이해하고, 이어서 네 제품의 역할과 결합 형태를 구분합니다. SQL 처리 단계와 제품 내부 자료구조는 다음 엔진 학습 페이지에서 다룹니다.</p>
+  <p class="scope">일반 개념 문서입니다. TRACEBACK의 배포 상태와는 관계없습니다.</p>
 
   <section class="lesson" aria-labelledby="lesson-title">
-    <div class="lesson-head"><h2 id="lesson-title">Engine의 위치에서 제품별 형태까지</h2><p>공통 개념 지도를 본 뒤, 이름이 비슷한 네 제품이 실제로 무엇을 제공하는지 구분하세요.</p></div>
+    <div class="lesson-head"><h2 id="lesson-title">엔진의 위치를 보고, 제품을 구분합니다</h2></div>
     <nav class="steps" aria-label="학습 단계"><button type="button" data-scene="0" aria-current="step">Overview · 공통 구조</button><button type="button" data-scene="1">Step 1 · DBMS와 Engine 구분</button></nav>
 
     <article class="scene" data-index="0" aria-labelledby="scene-0-title">
-      <div class="scene-shell"><header class="scene-head"><div><small>Overview · definition &amp; architecture</small><h3 id="scene-0-title">Database Engine의 뜻과 공통 위치</h3></div><span class="scope-badge common">개념 지도</span></header>
-        <section class="engine-primer" aria-label="Database Engine의 정의와 관련 용어 구분">
-          <div class="engine-definition"><span>정의</span><p><b>Engine</b>은 시스템의 핵심 기능을 실제로 수행하는 구현체를 가리키지만, 그 기능 범위가 고정된 공식 계층은 아닙니다. 제품과 문맥에 따라 저장 기능만 뜻하기도 하고 SQL 처리부터 저장까지 넓게 뜻하기도 합니다. <b>Storage Engine</b>은 그중 데이터의 저장·탐색·변경을 중심으로 맡으며, 트랜잭션·복구까지 포함하는지는 구현마다 다릅니다. 따라서 이름보다 <b>어느 기능과 논리 계층을 구현하는지</b> 확인해야 합니다.</p></div>
-          <div class="term-lens" aria-label="Layer, Engine, Library 용어 구분">
-            <div><b>Layer · 논리적 역할</b><span>시스템 안에서 무엇을 담당하는가</span></div>
-            <div><b>Engine · 핵심 구현체</b><span>문맥상 핵심 기능을 실제 코드로 수행하는가</span></div>
-            <div><b>Library · 제공 형태</b><span>다른 프로그램이 링크·호출해 사용하는가</span></div>
-          </div>
-        </section>
+      <div class="scene-shell"><header class="scene-head"><div><small>Overview · definition &amp; architecture</small><h3 id="scene-0-title">저장 계층은 SQL 처리 아래, 운영체제 위에 있습니다</h3></div><span class="scope-badge common">개념 지도</span></header>
+        
         <section class="engine-layer-map" aria-label="애플리케이션, DBMS의 저장 계층, 운영체제와 물리 저장소의 개념적 레이어">
           <div class="layer-stack">
             <div class="layer-map-title"><strong>개념적 위치 지도</strong><span>요청을 받는 계층과 실제 저장 자원을 한 장에 표시</span></div>
-            <p class="map-scope-note"><b>디스크 기반 서버형 관계형 DBMS를 단순화한 공통 그림입니다.</b> 모든 데이터 제품이 이 구조를 그대로 따르는 것은 아닙니다. 제품이 SQL을 제공하는지, 저장 기능만 제공하는지, 별도 Server인지 내장 Library인지는 다음 Step에서 구분합니다.</p>
+            
             <svg class="engine-stack-svg" viewBox="0 0 760 800" role="img" aria-labelledby="engine-map-title engine-map-desc">
               <title id="engine-map-title">애플리케이션 요청이 DBMS의 SQL 처리 계층, 저장 접근 인터페이스, 저장 계층을 거쳐 디스크에 접근하는 구조</title>
               <desc id="engine-map-desc">App Client의 SQL 요청이 서버형 관계형 Database System 내부의 SQL 처리 계층, 저장 접근 인터페이스, 저장 계층 순서로 전달됩니다. Buffer, WAL 또는 Redo, MVCC, Lock, Transaction은 이 수직 흐름의 단계가 아니라 DBMS 내부 관련 기능입니다. 일반적인 파일 입출력은 운영체제와 파일시스템을 거쳐 디스크로 전달됩니다.</desc>
@@ -120,9 +113,21 @@
               <g transform="translate(300 744)"><path d="M0 8c0-7 36-12 80-12s80 5 80 12v22c0 7-36 12-80 12S0 37 0 30Z" fill="url(#diskFill)" stroke="#c9a9f2"/><ellipse cx="80" cy="8" rx="80" ry="12" fill="#8c6cad" stroke="#e1cdf8"/><text x="80" y="28" text-anchor="middle" class="svg-label">Disk / SSD</text></g>
             </svg>
           </div>
-          <p class="layer-map-note"><b>DBMS 내부 관련 기능:</b> Buffer, 복구 Log, MVCC, Lock, Transaction은 요청이 차례로 통과하는 별도 단계가 아닙니다. 구현에 따라 여러 내부 Module이 나누어 맡거나 하나의 저장 구성요소 안에 묶일 수 있습니다.<br><b>OS 경계:</b> 저장 계층이 물리 장치를 항상 직접 제어하는 것은 아닙니다. 일반적으로 파일·블록 I/O는 운영체제와 파일시스템을 통합니다.</p>
+          
         </section>
-        <div class="architecture-scope"><strong>이제부터: 서버형 관계형 DBMS의 대표 요청 흐름</strong><span>위 레이어 지도에서 SQL 요청 하나가 내려갔다가 결과로 돌아오는 과정을 확대합니다.</span></div>
+        <details class="more"><summary>Engine, Layer, Library는 어떻게 다를까?</summary><div>
+<section class="engine-primer" aria-label="Database Engine의 정의와 관련 용어 구분">
+          <div class="engine-definition"><span>정의</span><p><b>Engine</b>은 시스템의 핵심 기능을 실제로 수행하는 구현체를 가리키지만, 그 기능 범위가 고정된 공식 계층은 아닙니다. 제품과 문맥에 따라 저장 기능만 뜻하기도 하고 SQL 처리부터 저장까지 넓게 뜻하기도 합니다. <b>Storage Engine</b>은 그중 데이터의 저장·탐색·변경을 중심으로 맡으며, 트랜잭션·복구까지 포함하는지는 구현마다 다릅니다. 따라서 이름보다 <b>어느 기능과 논리 계층을 구현하는지</b> 확인해야 합니다.</p></div>
+          <div class="term-lens" aria-label="Layer, Engine, Library 용어 구분">
+            <div><b>Layer · 논리적 역할</b><span>시스템 안에서 무엇을 담당하는가</span></div>
+            <div><b>Engine · 핵심 구현체</b><span>문맥상 핵심 기능을 실제 코드로 수행하는가</span></div>
+            <div><b>Library · 제공 형태</b><span>다른 프로그램이 링크·호출해 사용하는가</span></div>
+          </div>
+        </section>
+</div></details><details class="more"><summary>Buffer, Lock, 복구 Log는 이 그림의 어디에 있을까?</summary><div>
+<p class="layer-map-note"><b>DBMS 내부 관련 기능:</b> Buffer, 복구 Log, MVCC, Lock, Transaction은 요청이 차례로 통과하는 별도 단계가 아닙니다. 구현에 따라 여러 내부 Module이 나누어 맡거나 하나의 저장 구성요소 안에 묶일 수 있습니다.<br><b>OS 경계:</b> 저장 계층이 물리 장치를 항상 직접 제어하는 것은 아닙니다. 일반적으로 파일·블록 I/O는 운영체제와 파일시스템을 통합니다.</p><p class="map-scope-note">디스크 기반 서버형 관계형 DBMS를 단순화한 그림입니다. 모든 데이터 제품이 이 구조를 따르지는 않습니다.</p>
+</div></details><details class="more"><summary>SQL 요청 하나는 어떤 길을 지나갈까?</summary><div>
+<div class="architecture-scope"><strong>이제부터: 서버형 관계형 DBMS의 대표 요청 흐름</strong><span>위 레이어 지도에서 SQL 요청 하나가 내려갔다가 결과로 돌아오는 과정을 확대합니다.</span></div>
         <div class="architecture" aria-label="SQL 처리 계층에서 저장 접근 인터페이스와 저장 계층, 운영체제 파일시스템을 거쳐 디스크로 이어지는 요청 흐름">
           <div class="actor"><span class="owner client">DBMS 밖 · 사용자 앱</span><b>SQL 요청</b><p>애플리케이션이나 SQL 도구가 예제 UPDATE를 서버에 보냅니다.</p></div>
           <div class="arch-arrow" aria-hidden="true">→</div>
@@ -137,15 +142,18 @@
           <div class="actor disk"><span class="owner os">물리 저장 장치</span><b>Disk / SSD</b><p>Data File과 Log File의 바이트를 지속적으로 저장하고 읽습니다.</p></div>
         </div>
         <div class="journey-result"><span><b>처리 결과</b> · 충돌하는 잠금이 있으면 실행 도중 기다릴 수 있고, 대기가 풀린 뒤에는 완료 정보나 오류가 사용자 앱으로 돌아갑니다.</span><span aria-hidden="true">← 응답</span></div>
-        <div class="takeaway"><strong>공통 그림에서는 “저장 계층”이라고 부릅니다.</strong> · 하지만 이 계층이 독립 Engine인지, DBMS 제품 내부 Module인지, 애플리케이션이 직접 호출하는 Library인지는 제품마다 다릅니다. 그 차이를 다음 Step에서 네 가지 실제 제품으로 구분합니다.</div>
-        <div class="write-separation"><strong>SQL 실행 완료, 커밋, 복구 로그 내구화, 데이터 Page Flush는 서로 다른 경계입니다</strong><div class="write-timeline"><div class="write-step"><small>① SQL 실행</small><b>논리적 행 변경 완료</b><p>Executor/Execution이 명령의 행 처리를 끝냅니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>② 트랜잭션 경계</small><b>Commit</b><p>Autocommit이면 문장 뒤 이어지고, 명시적 트랜잭션이면 COMMIT까지 기다립니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>③ 내구성 조건</small><b>WAL·Redo Log</b><p>동기·비동기 설정에 따라 완료 응답 전에 요구되는 영속 조건이 달라집니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>④ 물리 데이터 반영</small><b>Data File Page Flush</b><p>Dirty Page는 백그라운드 처리나 Checkpoint에서 나중에 기록될 수 있습니다.</p></div></div><p class="write-caveat">따라서 “UPDATE 실행이 끝남”, “트랜잭션이 커밋됨”, “WAL/Redo가 내구성 조건을 충족함”, “데이터 파일 Page가 기록됨”을 같은 순간으로 보면 안 됩니다. 정확한 순서와 응답 조건은 DBMS, Autocommit 여부, 내구성 설정에 따라 달라집니다.</p></div>
+</div></details>
+        
+        <details class="more"><summary>UPDATE가 끝나면 디스크에도 바로 저장된 걸까?</summary><div>
+<div class="write-separation"><strong>SQL 실행 완료, 커밋, 복구 로그 내구화, 데이터 Page Flush는 서로 다른 경계입니다</strong><div class="write-timeline"><div class="write-step"><small>① SQL 실행</small><b>논리적 행 변경 완료</b><p>Executor/Execution이 명령의 행 처리를 끝냅니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>② 트랜잭션 경계</small><b>Commit</b><p>Autocommit이면 문장 뒤 이어지고, 명시적 트랜잭션이면 COMMIT까지 기다립니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>③ 내구성 조건</small><b>WAL·Redo Log</b><p>동기·비동기 설정에 따라 완료 응답 전에 요구되는 영속 조건이 달라집니다.</p></div><div class="write-arrow" aria-hidden="true">⇢</div><div class="write-step"><small>④ 물리 데이터 반영</small><b>Data File Page Flush</b><p>Dirty Page는 백그라운드 처리나 Checkpoint에서 나중에 기록될 수 있습니다.</p></div></div><p class="write-caveat">따라서 “UPDATE 실행이 끝남”, “트랜잭션이 커밋됨”, “WAL/Redo가 내구성 조건을 충족함”, “데이터 파일 Page가 기록됨”을 같은 순간으로 보면 안 됩니다. 정확한 순서와 응답 조건은 DBMS, Autocommit 여부, 내구성 설정에 따라 달라집니다.</p></div>
+</div></details>
         <details class="concept-details"><summary>처음 나온 용어 자세히 보기</summary><div><ul><li><b>Record/Row:</b> 테이블의 한 기록. 여기서는 id=7 계좌입니다.</li><li><b>Index:</b> 모든 기록을 읽지 않고 대상을 빨리 찾는 탐색 구조입니다.</li><li><b>Page:</b> DBMS가 메모리와 파일 사이에서 데이터를 다루는 일정 크기의 블록입니다.</li><li><b>Buffer:</b> Page를 메모리에 보관해 읽기와 변경에 사용하는 영역입니다.</li><li><b>Interface:</b> 두 내부 구성요소가 서로 호출하는 약속입니다.</li><li><b>Library와 Engine:</b> Engine은 문맥상 핵심 기능을 수행하는 <em>구현체</em>이고, Library는 다른 프로그램이 링크·호출하는 <em>코드 제공·결합 형태</em>입니다. 서로 다른 분류 기준이므로 하나의 구현이 Library이면서 Storage Engine일 수도 있습니다.</li></ul></div></details>
       </div>
     </article>
 
     <article class="scene" data-index="1" aria-labelledby="scene-1-title" hidden>
-      <div class="scene-shell"><header class="scene-head"><div><small>Step 1 · product forms</small><h3 id="scene-1-title">같은 “DB”라는 이름 아래, 결합 형태는 다릅니다</h3></div><span class="scope-badge product">제품별 정체 구분</span></header>
-        <p class="model-note"><strong>구분 기준</strong> · SQL을 제공하는 완전한 DBMS인지, 저장 기능만 제공하는 Engine인지 먼저 봅니다. 그다음 Server Process, 교체 가능한 구성요소, 애플리케이션에 포함되는 Library 중 어떤 형태로 결합되는지 확인합니다.</p>
+      <div class="scene-shell"><header class="scene-head"><div><small>Step 1 · product forms</small><h3 id="scene-1-title">세 개는 DBMS, RocksDB는 저장 부품입니다</h3></div><span class="scope-badge product">제품별 정체 구분</span></header>
+        <p class="model-note">PostgreSQL, MySQL, SQLite는 SQL을 처리합니다. RocksDB는 SQL 없이 Key–Value 저장만 합니다.</p>
         <section class="engine-primer" aria-label="PostgreSQL, MySQL InnoDB, SQLite, RocksDB의 결합 형태">
           <div class="form-grid">
             <article class="form-card">
@@ -181,10 +189,12 @@
               <p class="structure-summary"><b>저장 구현 경계만 제공</b> · 호출자가 Key–Value API를 직접 사용합니다.</p>
             </article>
           </div>
-          <aside class="reuse-note" aria-label="DBMS와 실행·제공 형태의 관계">
+          <details class="more"><summary>Server와 Library는 DBMS·Engine과 다른 기준일까?</summary><div>
+<aside class="reuse-note" aria-label="DBMS와 실행·제공 형태의 관계">
             <p><b>기능 분류와 실행·제공 형태는 서로 다른 기준입니다.</b> PostgreSQL·MySQL·SQLite는 SQL과 트랜잭션을 제공하는 <b>DBMS</b>이고, RocksDB는 SQL이 없는 <b>Key–Value Storage Engine Library</b>입니다. Server는 별도 프로세스로 요청을 받는 실행 형태, Library는 호출자가 불러 쓰는 제공 형태입니다.</p>
             <p><b>따라서</b> PostgreSQL은 SQL Core와 저장 책임이 한 제품 안에 통합된 서버형 DBMS, MySQL은 Server가 Handler API로 InnoDB 같은 테이블 엔진을 선택하는 서버형 DBMS, SQLite는 앱에 Library로 내장되는 완전한 DBMS, RocksDB는 상위 시스템이 조합하는 저장 부품입니다.</p>
           </aside>
+</div></details>
           <details class="engine-examples">
             <summary>추가 사례 5개 보기 · MyISAM · XtraDB · Aria · Berkeley DB · LevelDB</summary>
             <section class="example-group" aria-labelledby="server-engine-examples">
@@ -206,12 +216,12 @@
           </details>
 
         </section>
-        <div class="takeaway"><strong>이 구분이 다음 페이지에 필요한 이유</strong> · Parser부터 Executor까지의 SQL 처리 과정은 PostgreSQL·MySQL 같은 DBMS가 맡습니다. RocksDB는 그 전체 과정을 제공하지 않으며, MySQL에서는 실행 중 저장 책임이 Handler API 아래 InnoDB로 넘어갑니다.</div>
+        
       </div>
     </article>
 
     <div class="controls"><button type="button" id="prev" disabled>← 이전</button><span class="count" id="count" aria-live="polite">1 / 2</span><button type="button" id="next">다음: DBMS와 Engine 구분 →</button><a id="next-guide" href="../types-and-internals/index.html" hidden>다음 학습: SQL 처리와 제품 내부 →</a></div>
-    <p class="next-preview" id="next-preview" hidden><b>다음 페이지</b> · Parser부터 Executor까지의 SQL 처리 과정과 PostgreSQL·MySQL/InnoDB 내부 구성을 이어서 봅니다.</p>
+    <p class="next-preview" id="next-preview" hidden><b>다음 문서</b> · PostgreSQL과 MySQL/InnoDB의 내부를 비교합니다.</p>
   </section>
 
   <footer class="sources"><details><summary>공식 문서와 설명 범위</summary><ul><li><a href="https://www.postgresql.org/docs/18/query-path.html">PostgreSQL 18 · The Path of a Query</a> — Parser, Rewrite System, Planner/Optimizer, Executor</li><li><a href="https://www.postgresql.org/docs/18/parser-stage.html">PostgreSQL 18 · The Parser Stage</a> — Raw Parser와 Transformation Process(Parse Analysis)</li><li><a href="https://www.postgresql.org/docs/18/executor.html">PostgreSQL 18 · Executor</a> — Plan 실행과 ModifyTable</li><li><a href="https://www.postgresql.org/docs/18/sql-update.html">PostgreSQL 18 · UPDATE</a> — Command Tag, 영향 행 수와 RETURNING</li><li><a href="https://www.postgresql.org/docs/18/tableam.html">PostgreSQL 18 · Table Access Method Interface</a> — Core와 Table 저장 구현의 경계</li><li><a href="https://www.postgresql.org/docs/18/wal.html">PostgreSQL 18 · Reliability and WAL</a> — WAL, 비동기 커밋과 체크포인트</li><li><a href="https://dev.mysql.com/doc/dev/mysql-server/8.4.11/group__Query__Resolver.html">MySQL 8.4 Source · Query Resolver</a> — Query_block::prepare의 Resolve와 영구 변환</li><li><a href="https://dev.mysql.com/doc/dev/mysql-server/8.4.10/sql__cmd__dml_8h_source.html">MySQL 8.4 Source · Sql_cmd_dml</a> — Parsing 이후 DML의 Preparation·Optimization·Execution 생명주기</li><li><a href="https://dev.mysql.com/doc/dev/mysql-server/8.4.11/classSql__cmd__update.html">MySQL 8.4 Source · Sql_cmd_update</a> — UPDATE 최적화와 실행</li><li><a href="https://dev.mysql.com/doc/refman/8.4/en/execution-plan-information.html">MySQL 8.4 · Understanding the Query Execution Plan</a> — Optimizer와 실행 계획</li><li><a href="https://dev.mysql.com/doc/refman/8.4/en/update.html">MySQL 8.4 · UPDATE Statement</a> — UPDATE 처리와 실제 변경 행 수</li><li><a href="https://dev.mysql.com/doc/refman/8.4/en/pluggable-storage-overview.html">MySQL 8.4 · Storage Engine Architecture</a> — Common Server Layer와 pluggable engines</li><li><a href="https://dev.mysql.com/doc/refman/8.4/en/myisam-storage-engine.html">MySQL 8.4 · MyISAM</a> — 현재 지원되는 비트랜잭션 Table Engine</li><li><a href="https://mariadb.com/docs/server/server-usage/storage-engines/aria/aria-storage-engine">MariaDB · Aria</a> — MariaDB의 Crash-safe Storage Engine</li><li><a href="https://mariadb.com/docs/server/server-usage/storage-engines/choosing-the-right-storage-engine">MariaDB · Choosing a Storage Engine</a> — Aria·MyISAM·XtraDB의 현재 위치</li><li><a href="https://docs.percona.com/percona-server/8.0/percona-xtradb.html">Percona · XtraDB</a> — InnoDB 호환 확장 계열과 배포 상태</li><li><a href="https://docs.oracle.com/database/bdb181/html/gsg/C/BerkeleyDB-Core-C-GSG.pdf">Oracle Berkeley DB</a> — Embedded Key–Value Database Engine Library</li><li><a href="https://github.com/google/leveldb">Google LevelDB</a> — Ordered Key–Value Storage Library</li><li><a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-redo-log.html">MySQL 8.4 · InnoDB Redo Log</a> — 데이터 변경의 복구 기록</li><li><a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool-flushing.html">MySQL 8.4 · Buffer Pool Flushing</a> — Dirty Page의 백그라운드 기록</li><li><a href="https://www.sqlite.org/arch.html">SQLite · Architecture</a> — 애플리케이션에 내장되는 SQL 엔진과 저장 계층</li><li><a href="https://github.com/meta/rocksdb/wiki/RocksDB-Overview">RocksDB · Overview</a> — 내장 가능한 Persistent Key–Value 라이브러리</li></ul><p>Overview는 Engine의 공통 위치를 설명하고, Step 1은 대표 네 제품과 추가 사례를 통해 완전한 DBMS, Server 아래의 Table Engine, 애플리케이션에 포함되는 Storage Library를 구분합니다. XtraDB는 현재 일반 선택지로 권장하는 항목이 아니라 InnoDB 계열 구현의 역사적 사례입니다. SQL 처리 단계는 DB-ENGINE-02에서 이어집니다.</p></details></footer>
@@ -226,6 +236,6 @@
   const details=[...document.querySelectorAll('details')],state=new Map();window.addEventListener('beforeprint',()=>details.forEach(detail=>{state.set(detail,detail.open);detail.open=true}));window.addEventListener('afterprint',()=>details.forEach(detail=>detail.open=state.get(detail)));document.getElementById('print').addEventListener('click',()=>window.print());showScene(0,false);
 })();
 </script>
-<script src="../../../../navigation.js?v=4" defer></script>
+<script src="../../../../navigation.js?v=5" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   const root = new URL("./", script.src);
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = new URL("styles/navigation.css?v=20261226", root).href;
+  css.href = new URL("styles/navigation.css?v=20261229", root).href;
   document.head.append(css);
 
   const normalizePath = (url) => {
@@ -265,6 +265,29 @@
     openedForPrint.forEach((detail) => { detail.open = false; });
     openedForPrint = [];
   });
+
+  // 링크가 접힌 설명이나 다른 탭 안을 가리키면 먼저 펼친다.
+  function revealTarget() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    let revealed = false;
+    for (let node = target; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS" && !node.open) { node.open = true; revealed = true; }
+      if (node.getAttribute("role") === "tabpanel" && node.hidden) {
+        document.querySelector(`[role="tab"][aria-controls="${CSS.escape(node.id)}"]`)?.click();
+        revealed = true;
+      }
+    }
+    if (revealed) target.scrollIntoView({ block: "start" });
+  }
+  window.addEventListener("hashchange", revealTarget);
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.('a[href^="#"]');
+    if (link && link.getAttribute("href") === location.hash) setTimeout(revealTarget, 0);
+  });
+  if (document.readyState === "complete") revealTarget(); else window.addEventListener("load", revealTarget, { once: true });
 
   async function loadCatalog() {
     try {
