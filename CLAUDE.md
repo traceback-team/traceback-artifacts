@@ -37,12 +37,20 @@ skill's Required artifact standard.
 
 Before merging any artifact PR:
 
-CodeRabbit auto-review is enabled in `.coderabbit.yaml` and runs on pushed PR
-commits. Request a manual CodeRabbit review only when the automatic review was
-explicitly rate-limited. After the reported cooldown expires, check whether a
-review for the current head is already running or complete. If it still needs
-review, post `@coderabbitai review` on the PR. A manual request follows the
-same completion and merge requirements below.
+CodeRabbit's limit counts reviews, not files or lines, and every manual request
+uses one. `.coderabbit.yaml` therefore reviews a PR once automatically and does
+not re-review later pushes. To stay within the limit:
+
+- Open the PR as a draft. Mark it ready only after the site checks and page
+  inspection are done; that starts the automatic review.
+- Collect all fixes for the findings into one push, then post
+  `@coderabbitai review` once. Do not request a review after each commit.
+- If the review is rate-limited, wait for the stated cooldown, check that no
+  review of the current head is running or complete, and request it once.
+- A rate-limited commit still shows a green `success` status. Only the
+  description `Review completed` on the current head counts.
+- CodeRabbit reviews the written content only. Check layout and interaction in
+  a browser.
 
 1. Wait for the CodeRabbit review to finish. Inspect its review, comments, and
    status check; `PENDING`, a rate-limit message, or no submitted review is not

@@ -26,3 +26,6 @@ reviews:
       enabled: false
   auto_review:
     enabled: true
+    # 한도는 리뷰 횟수로 센다. 푸시마다 쓰지 않도록 PR당 첫 리뷰만 자동으로 받는다.
+    auto_incremental_review: false
+    drafts: false
